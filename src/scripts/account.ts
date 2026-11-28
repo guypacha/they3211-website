@@ -160,7 +160,7 @@ export const setMember = (uid: string, data: { role?: Role; disabled?: boolean }
 export const rename = (name: string) => updateDoc(doc(db, 'users', auth.currentUser!.uid), { name: name.trim() });
 
 // ---- training-ground progress ----
-export type Progress = { uid: string; m: Record<string, { stars: number; n: number; at?: Timestamp; s?: Timestamp }>; lic?: Record<string, { by: string; at: Timestamp }>; updatedAt?: Timestamp };
+export type Progress = { uid: string; m: Record<string, { stars: number; n: number; at?: Timestamp; s?: Timestamp }>; lic?: Record<string, { by: string; at: Timestamp }>; updatedAt?: Timestamp; xp?: number };
 export async function listProgress(): Promise<Progress[]> {
   const s = await getDocs(collection(db, 'progress'));
   return s.docs.map(d => ({ uid: d.id, ...(d.data() as Omit<Progress, 'uid'>) }));
@@ -176,6 +176,21 @@ export async function setLicense(uid: string, id: string, ok: boolean) {
   const { deleteField } = await import('firebase/firestore');
   await updateDoc(doc(db, 'progress', uid), { [`lic.${id}`]: ok ? { by: auth.currentUser!.uid, at: serverTimestamp() } : deleteField(), licLast: id });
 }
+// ---- XP and leaderboard ----
+// Staff: keep the saved XP total and the leaderboard row equal to the stars (for accounts saved before XP existed,
+// or after a name or role change). The rules only let staff write these two fields.
+export async function fixXp(uid: string, xp: number, name: string, student: boolean, hasRank: boolean) {
+  const b = writeBatch(db);
+  b.update(doc(db, 'progress', uid), { xp });
+  if (student) b.set(doc(db, 'ranks', uid), { n: name.split(' ')[0], xp });
+  else if (hasRank) b.delete(doc(db, 'ranks', uid));
+  await b.commit();
+}
+export async function listRanks(): Promise<Record<string, { n: string; xp: number }>> {
+  const s = await getDocs(collection(db, 'ranks'));
+  return Object.fromEntries(s.docs.map(d => [d.id, d.data() as { n: string; xp: number }]));
+}
+export const deleteRank = (uid: string) => deleteDoc(doc(db, 'ranks', uid));
 // Admin: publish the mission list that the security rules check against.
 export async function publishMissions(data: { prev: Record<string, string>; min: Record<string, number>; lic: Record<string, boolean>; world: Record<string, string> }) {
   await setDoc(doc(db, 'config', 'missions'), { prev: data.prev, min: data.min, lic: data.lic, world: data.world });
