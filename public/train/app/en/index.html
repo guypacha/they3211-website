@@ -441,6 +441,31 @@ button.sitem:active{transform:scale(.97)}
 .lb li{grid-template-columns:30px 36px minmax(0,1fr) auto auto}
 @media (max-width:460px){.lb li{grid-template-columns:26px 36px minmax(0,1fr) auto}}
 
+/* electrical course: lesson steps, presentation slot, level headers, tests */
+.steps3{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;counter-reset:none}
+.steps3 li{display:flex}
+.steps3 li>span,.steps3 li>button,.steps3 li{align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.steps3 li{border-radius:999px;padding:6px 10px;background:var(--surface);border:1.5px solid var(--line);justify-content:center}
+.steps3 li button{display:flex;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.steps3 li .mono{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink,inherit);font-size:12px;flex:none}
+.steps3 li.done{border-color:var(--good);color:var(--good)}
+.steps3 li.done .mono{background:var(--good);color:#fff}
+.steps3 li.now{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.steps3 li.now .mono{background:var(--accent);color:#fff}
+.deckbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);background:#0E1621}
+.deckbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.deckempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 18px;color:var(--accent);border-style:dashed}
+.deckempty h3{color:var(--ink,inherit)}
+.lvhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px;padding:10px 14px;border-radius:12px;background:var(--accent-soft);position:relative;z-index:1}
+.lvhead:first-child{margin-top:4px}
+.lvhead b{display:block;font-family:var(--f-head);font-size:16px;color:var(--accent)}
+.lvhead span:not(.pill){font-size:13px;color:var(--muted)}
+.mission.testm .node{border-radius:14px}
+.tprog{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.tprog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.wronglist{margin:10px 0 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px}
+details.card summary{cursor:pointer}
+
 /* UX polish: next mission stands out, success pulses once, unlock crossfades, concept cards reveal in order */
 .mission.next{background:var(--accent-soft);border-radius:16px;padding-inline:10px;box-shadow:inset 0 0 0 2px var(--accent)}
 .mission.next .pill{background:var(--accent);color:#fff}
@@ -704,12 +729,16 @@ function worldView(){
       const st=missionState(i),L=LEVELS[m.id]||m,rec=S.m[m.id],cx=[i===nx?"next":"",fx.done===m.id?"justdone":"",fx.open===m.id?"justopen":""].join(" ");
       const wait=ACC&&isLic(m.id)&&st==="done"&&!rec.approved;
       const right=wait?`<span class="pill p-prog">Waiting for a mentor</span>`:st==="done"?stars(rec.stars):st==="open"?`<span class="pill p-prog">Play</span>`:`<span class="pill p-none">${m.play?"Locked":"Coming soon"}</span>`;
-      return `<button class="mission ${st} ${cx}" ${st==="lock"?"disabled":""} data-play="${m.id}">
+      const CL=typeof COURSE_LV!=="undefined"&&COURSE_LV[W],lvh=CL&&m.lv&&(i===0||MISSIONS[i-1].lv!==m.lv)?(()=>{const ms=MISSIONS.filter(x=>x.lv===m.lv),dn=ms.filter(x=>S.m[x.id]&&S.m[x.id].done).length;
+        return `<div class="lvhead"><div><b>${CL[m.lv].name}</b><span>${CL[m.lv].desc}</span></div><span class="pill ${dn===ms.length?"p-done":"p-none"} mono">${dn}/${ms.length}</span></div>`})():"";
+      return lvh+`<button class="mission ${st} ${cx} ${m.test?"testm":""}" ${st==="lock"?"disabled":""} data-play="${m.id}">
         <span class="node">${st==="done"?"✓":i+1}</span><span><h3>${L.title}</h3><p>${L.short}</p></span>${right}</button>`}).join("")})()}</div>`;
 }
 function gameView(){
-  if(typeof LEARN!=="undefined"&&LEARN[G.id]&&!G.learned)return learnView();
-  const h=MODS[G.id]?MODS[G.id].view():wireView();
+  const dk=typeof hasDeck!=="undefined"&&hasDeck(G.id),sb=(x,k)=>dk?x.replace("</section>","</section>"+stepsBar(k)):x;
+  if(dk&&!G.decked)return deckView();
+  if(typeof LEARN!=="undefined"&&LEARN[G.id]&&!G.learned)return sb(learnView(),1);
+  const h=sb(MODS[G.id]?MODS[G.id].view():wireView(),2);
   if(typeof LEARN==="undefined"||!LEARN[G.id])return h;
   return h.replace(`<button class="btn ghost small" data-go="world" style="align-self:flex-start">← Mission path</button>`,`<div class="row" style="gap:8px"><button class="btn ghost small" data-go="world">← Mission path</button><button class="btn ghost small" id="relearn">Explain again</button></div>`)}
 function wireView(){
@@ -774,6 +803,8 @@ function startGame(id){
   view="game";render();window.scrollTo(0,0);
 }
 function bindGame(){
+  app.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.step;closeSheet();if(k===0){G.decked=false}else{G.learned=false}render();window.scrollTo(0,0)}));
+  if(typeof hasDeck!=="undefined"&&hasDeck(G.id)&&!G.decked){const b=document.getElementById("decked");if(b)b.addEventListener("click",()=>{G.decked=true;render();window.scrollTo(0,0)});return}
   if(typeof LEARN!=="undefined"&&LEARN[G.id]){
     if(!G.learned){const b=document.getElementById("learned");if(b)b.addEventListener("click",()=>{G.learned=true;render();window.scrollTo(0,0)});return}
     const r=document.getElementById("relearn");if(r)r.addEventListener("click",()=>{closeSheet();G.learned=false;render();window.scrollTo(0,0)});
@@ -2217,13 +2248,13 @@ const crimpSvg=(awg,col,end)=>`<svg viewBox="0 0 400 160" aria-hidden="true">${w
 const MOD_ECRIMP=makeQuiz("ecrimp",{title:"Crimping station",pass:5,shuffle:false,
   goal:"At the crimping station: pick a connector for each wire end, then check the crimp is good. The connector picture appears after you check.",
   items:[
-    {tag:"Connector",art:c=>crimpSvg(6,"var(--wire-red)",c?"sb":null),q:"A 6 AWG wire from the battery. Which connector?",o:["Anderson SB50","Powerpole small","Ferrule"],a:0,w:"SB50 is the battery’s big connector. All of the robot’s current goes through it, so it’s large and takes thick wire."},
-    {tag:"Connector",art:c=>crimpSvg(6,"var(--wire-red)",c?"ring":null),q:"A 6 AWG wire that connects to a screw on the main breaker. What goes on the end?",o:["A ring lug that you crimp and screw down","Wrap the copper around the screw","Ferrule"],a:0,w:"A screw gets a ring lug. Wrapped copper works loose and heats up."},
-    {tag:"Connector",art:c=>crimpSvg(12,"var(--wire-red)",c?"fer":null),q:"A 12 AWG wire going into a PDH channel. What goes on the end?",o:["A ferrule the size of the wire","Leave the copper bare","Solder the end"],a:0,w:"A ferrule holds all the strands together, and the PDH clamp grips it well. A soldered end cracks from vibration."},
-    {tag:"Connector",art:c=>crimpSvg(12,"var(--wire-black)",c?"pp":null),q:"You’re extending a motor’s 12 AWG wire and want to unplug it easily in the pit. What fits?",o:["A pair of Powerpoles sized for the wire","Electrical tape","Tying the wires together"],a:0,w:"Powerpole is a quick connector you crimp onto the wire. Pick a contact sized for the wire gauge."},
-    {tag:"Crimp",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="170" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="150" y="82" width="20" height="12" fill="#D9822B"/><path d="M190 78v20M215 78v20" stroke="#5A6B7F" stroke-width="3"/></svg>`,q:"Where should the crimp be?",o:["On the copper inside the connector, not on the insulation","On the insulation, so it holds tight","Doesn’t matter"],a:0,w:"A crimp on the insulation doesn’t connect the copper electrically. The wire will look connected and cut out mid-match."},
-    {tag:"Crimp",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="200" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="170" y="82" width="30" height="12" fill="#D9822B"/></svg>`,q:"You see bare copper between the insulation and the connector. What do you do?",o:["Cut it off and re-crimp with the right strip length","Wrap it in electrical tape","It’s fine"],a:0,w:"Strip exactly the length of the crimp zone. Exposed copper is a short waiting to happen."},
-    {tag:"Test",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="200" height="16" rx="8" fill="#C9302A"/><rect x="220" y="76" width="70" height="24" fill="#BFC6CF" stroke="#7E8794"><animate attributeName="x" values="220;232;220" dur="1.2s" repeatCount="indefinite"/></rect><path d="M330 88h50M370 78l12 10-12 10" stroke="#0A6BB0" stroke-width="4" fill="none"/></svg>`,q:"You finished crimping. What’s the test?",o:["A pull test: pull hard by hand, and the connector doesn’t budge","Check that it looks good","Wait for the match"],a:0,w:"Every crimp gets a pull test before it goes on the robot. Whatever comes out by hand will come out on impact too."}],
+    {tag:"Connector",art:c=>crimpSvg(6,"var(--wire-red)",c?"sb":null),q:"A 6 AWG wire from the battery. Which connector?",o:["Anderson SB50", "Powerpole small", "Connector Wago", "Wide ferrule"],a:0,w:"SB50 is the battery’s big connector. All of the robot’s current goes through it, so it’s large and takes thick wire."},
+    {tag:"Connector",art:c=>crimpSvg(6,"var(--wire-red)",c?"ring":null),q:"A 6 AWG wire that connects to a screw on the main breaker. What goes on the end?",o:["A crimped ring lug, bolted under the bolt", "Copper wrapped around the bolt and tightened", "A long ferrule under the bolt head", "A soldered end bent into a hook on the bolt"],a:0,w:"A screw gets a ring lug. Wrapped copper works loose and heats up."},
+    {tag:"Connector",art:c=>crimpSvg(12,"var(--wire-red)",c?"fer":null),q:"A 12 AWG wire going into a PDH channel. What goes on the end?",o:["A ferrule sized to the wire, fully crimped", "Bare copper, twisted tight by hand", "A solder-tinned end, so it is stiff", "A small ring lug that fits under the clamp"],a:0,w:"A ferrule holds all the strands together, and the PDH clamp grips it well. A soldered end cracks from vibration."},
+    {tag:"Connector",art:c=>crimpSvg(12,"var(--wire-black)",c?"pp":null),q:"You’re extending a motor’s 12 AWG wire and want to unplug it easily in the pit. What fits?",o:["A Powerpole pair with contacts sized to the wire", "A soldered joint with heat shrink over it", "An Anderson SB50, like the battery’s", "Two wires twisted together and taped"],a:0,w:"Powerpole is a quick connector you crimp onto the wire, with contacts sized to the gauge. An SB50 is too big for that wire, and solder or tape cannot be safely unplugged in the pit."},
+    {tag:"Crimp",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="170" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="150" y="82" width="20" height="12" fill="#D9822B"/><path d="M190 78v20M215 78v20" stroke="#5A6B7F" stroke-width="3"/></svg>`,q:"Where should the crimp be?",o:["On the copper, inside the connector barrel", "On the insulation, so the wire cannot move", "Half on the copper and half on the insulation", "At the tip of the connector, away from the wire"],a:0,w:"A crimp on the insulation doesn’t connect the copper electrically. The wire will look connected and cut out mid-match."},
+    {tag:"Crimp",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="200" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="170" y="82" width="30" height="12" fill="#D9822B"/></svg>`,q:"You see bare copper between the insulation and the connector. What do you do?",o:["Cut it, strip it right and crimp again", "Wrap the spot in strong electrical tape", "Slide heat shrink over it and heat it", "Leave it, the copper is not touching anything"],a:0,w:"Strip exactly the length of the crimp area. Tape or heat shrink only hides the problem, and the copper can still touch metal and short."},
+    {tag:"Test",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="200" height="16" rx="8" fill="#C9302A"/><rect x="220" y="76" width="70" height="24" fill="#BFC6CF" stroke="#7E8794"><animate attributeName="x" values="220;232;220" dur="1.2s" repeatCount="indefinite"/></rect><path d="M330 88h50M370 78l12 10-12 10" stroke="#0A6BB0" stroke-width="4" fill="none"/></svg>`,q:"You finished crimping. What’s the test?",o:["A hard pull test by hand, and it does not move", "A visual check that the crimp looks even", "Measuring voltage on the wire with the robot on", "Wait for a match and see if it holds"],a:0,w:"Every crimp gets a pull test before it goes on the robot. Whatever comes out by hand will come out on impact too."}],
   lesson:"Every wire end on the robot has a crimped connector, not twisted and not soldered: SB50 for the battery, ring lugs for screws, ferrules for the PDH, and Powerpole for connections you unplug in the pit. And every crimp gets a pull test."});
 
 /* routing: good or needs fixing */
@@ -2247,14 +2278,203 @@ const DS=(comm,code,joy,extra)=>`<svg viewBox="0 0 400 170" aria-hidden="true"><
 const MOD_EFAULT=makeQuiz("efault",{title:"Fault detective",pass:5,
   goal:"Six real faults from the pit. For each one: what’s the most likely cause, based on what you see. Check from simple to complex.",
   items:[
-    {art:DS(false,false,true),q:"All lights red except Joysticks. What do you check first?",o:["The link to the robot: is the radio on? Is the Ethernet cable plugged in? Is the robot even on?","The code","One motor"],a:0,w:"Without Communications you can’t know anything about the code. First radio power and the link, then everything else."},
-    {art:DS(true,false,true),q:"Communications green, Robot Code red.",o:["The code isn’t running on the roboRIO: not deployed, or it crashed on startup","The radio is disconnected","The battery is empty"],a:0,w:"There’s a link, but no code. Redeploy the code and check the log for why it crashed."},
-    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: ID 3 not found</text>`),q:"Everything is green, but one motor won’t move, and the log says ID 3 can’t be found.",o:["Check that motor’s CAN connection and its ID","Swap the battery","Redeploy the code"],a:0,w:"One motor missing from CAN: a loose CAN connector, or a wrong ID on the controller. Start there."},
-    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: IDs 4,5,6 missing</text>`),q:"Three motors at the end of the CAN chain disappeared together.",o:["The break in the chain before the first missing motor","All three broke at the same moment","The code"],a:0,w:"When several devices in a row vanish, the chain broke at one point. Look for the connector between the last one that works and the first one that doesn’t."},
-    {art:DS(true,true,true,`<path d="M230 120 l16 -40 l16 30 l16 -50 l16 60" stroke="#F2B01E" stroke-width="2" fill="none"/><text x="230" y="140" style="font-size:11px;fill:#F2B01E;font-family:var(--f-mono)">voltage dips</text>`),q:"When pushing the robot stutters, and the voltage graph shows sharp dips.",o:["Brownout: a weak battery or no current limit","A broken CAN chain","A loose joystick"],a:0,w:"This is exactly what we saw in the battery mission. Check the battery and add a current limit."},
-    {art:`<svg viewBox="0 0 400 170" aria-hidden="true"><rect x="160" y="40" width="80" height="80" rx="12" fill="#F2A23B"><animate attributeName="opacity" values="1;.25;1" dur="0.8s" repeatCount="indefinite"/></rect><text x="200" y="146" text-anchor="middle" style="font-size:12px;fill:#5A6B7F">Blinking RSL light</text></svg>`,q:"The <bdi>RSL - Robot Status Light</bdi> is blinking. What does it mean?",o:["The robot is enabled, careful approaching","The robot is off","There’s a short"],a:0,w:"RSL Solid when the robot is on but not enabled, and blinking when it’s enabled. If it’s blinking, keep your hands out."}],
+    {art:DS(false,false,true),q:"All lights red except Joysticks. What do you check first?",o:["The link: robot on, radio on, cable plugged in", "The code: deploy it again from the laptop", "Motor: replace the one that got hot in the match", "Joystick: plug it back into the driver laptop"],a:0,w:"Without Communications you can’t know anything about the code. First radio power and the link, then everything else."},
+    {art:DS(true,false,true),q:"Communications green, Robot Code red.",o:["The code is not running: not deployed, or it crashed at start", "The radio is disconnected, so there is no link", "The battery is empty and too weak for the motors", "The joystick is not plugged into the driver laptop"],a:0,w:"There’s a link, but no code. Redeploy the code and check the log for why it crashed."},
+    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: ID 3 not found</text>`),q:"Everything is green, but one motor won’t move, and the log says ID 3 can’t be found.",o:["Check that motor’s CAN cable and its ID number", "Swap the battery, the voltage is too low", "Deploy code again, the code is probably old", "Replace the roboRIO, since it does not see it"],a:0,w:"One motor missing on the CAN bus: a loose connector in the chain, or a wrong ID number in the controller. Start there, before replacing parts."},
+    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: IDs 4,5,6 missing</text>`),q:"Three motors at the end of the CAN chain disappeared together.",o:["A break in the chain, before the first missing motor", "All three motors broke at the same moment", "A code bug that deletes motors from the list", "The battery is too weak to run three motors"],a:0,w:"When several devices in a row vanish, the chain broke at one point. Look for the connector between the last one that works and the first one that doesn’t."},
+    {art:DS(true,true,true,`<path d="M230 120 l16 -40 l16 30 l16 -50 l16 60" stroke="#F2B01E" stroke-width="2" fill="none"/><text x="230" y="140" style="font-size:11px;fill:#F2B01E;font-family:var(--f-mono)">voltage dips</text>`),q:"When pushing the robot stutters, and the voltage graph shows sharp dips.",o:["Brownout: a weak battery or no current limit", "A CAN chain that breaks and reconnects in each push", "A loose joystick sending unsteady commands", "Code running too slowly to update the motors"],a:0,w:"This is exactly what we saw in the battery mission. Check the battery and add a current limit."},
+    {art:`<svg viewBox="0 0 400 170" aria-hidden="true"><rect x="160" y="40" width="80" height="80" rx="12" fill="#F2A23B"><animate attributeName="opacity" values="1;.25;1" dur="0.8s" repeatCount="indefinite"/></rect><text x="200" y="146" text-anchor="middle" style="font-size:12px;fill:#5A6B7F">Blinking RSL light</text></svg>`,q:"The <bdi>RSL - Robot Status Light</bdi> is blinking. What does it mean?",o:["The robot is enabled, stay clear", "The robot is off, and safe to work on", "There is a short, unplug the battery", "The code crashed and needs to be deployed again"],a:0,w:"RSL Solid when the robot is on but not enabled, and blinking when it’s enabled. If it’s blinking, keep your hands out."}],
   lesson:"A good detective checks from simple to complex: power, link, code, then a single device. And when several things fail together, look for the one thing they share."});
 Object.assign(MODS,{ecrimp:MOD_ECRIMP,eroute:MOD_EROUTE,efault:MOD_EFAULT});
+
+/* ================= electrical course: levels, a test per level, presentation slot per lesson =================
+   Level 1 basics -> test elt1 · Level 2 systems -> test elt2 · Level 3 competition -> final license (mentor approves).
+   Every lesson: presentation (PRES[id], placeholder until Guy adds it) -> concept page (LEARN) -> task.
+   Answer options are written to similar length and shuffled every time. */
+const ELV={1:{name:"Level 1 · Basics",desc:"The power path, fuses, wire gauge and crimping"},2:{name:"Level 2 · Systems",desc:"CAN, sensors, power budget and routing"},3:{name:"Level 3 · Competition",desc:"Inspection, batteries, faults and the license test"}};
+const COURSE_LV={elec:ELV};
+const _ep=id=>PATHS.elec.find(m=>m.id===id)||{id,play:true};
+PATHS.elec=[
+  Object.assign(_ep("m1"),{lv:1}),Object.assign(_ep("m2"),{lv:1}),Object.assign(_ep("m3"),{lv:1}),Object.assign(_ep("ecrimp"),{lv:1}),
+  {id:"elt1",play:true,lv:1,test:true,title:"Level test 1",short:"Ten questions on electrical basics. You need 8 to unlock level 2"},
+  Object.assign(_ep("can"),{lv:2}),
+  {id:"esens",play:true,lv:2,title:"Sensors",short:"Limit switch, encoder and sensors on CAN"},
+  {id:"epower",play:true,lv:2,title:"Power budget",short:"Ohm’s law, power, and how far voltage drops in a push"},
+  Object.assign(_ep("eroute"),{lv:2}),
+  {id:"elt2",play:true,lv:2,test:true,title:"Level test 2",short:"Ten questions on systems. You need 8 to unlock level 3"},
+  Object.assign(_ep("insp"),{lv:3}),Object.assign(_ep("batt"),{lv:3}),
+  {id:"ecare",play:true,lv:3,title:"Battery care",short:"Charging, testing, storage, and when to retire a battery"},
+  Object.assign(_ep("efault"),{lv:3}),
+  Object.assign(_ep("lic"),{lv:3,test:true,title:"Electrical license test",short:"12 questions from the whole course. You need 9, then a hands-on task a mentor approves"})
+];
+
+/* ---------- presentations: paste a link per lesson (Google Slides "publish to web" link, a PDF, or a page on the site) ---------- */
+const PRES={m1:"",m2:"",m3:"",ecrimp:"",can:"",esens:"",epower:"",eroute:"",insp:"",batt:"",ecare:"",efault:""};
+const hasDeck=id=>Object.prototype.hasOwnProperty.call(PRES,id);
+function presUrl(u){ // Google Slides links become embeds
+  const m=/docs\.google\.com\/presentation\/d\/([^/]+)/.exec(u);return m?`https://docs.google.com/presentation/d/${m[1]}/embed?start=false&loop=false`:u}
+function stepsBar(k){return `<ol class="steps3" aria-label="Lesson steps">${["Presentation","Explanation","Mission"].map((s,i)=>{const in_=`<span class="mono">${i<k?"✓":i+1}</span>${s}`;
+  return `<li class="${i<k?"done":i===k?"now":""}" ${i===k?'aria-current="step"':""}>${i<k?`<button type="button" data-step="${i}" title="Back to step: ${s}">${in_}</button>`:in_}</li>`}).join("")}</ol>`}
+function deckView(){
+  const m=MISSIONS.find(x=>x.id===G.id)||{},title=(MODS[G.id]||LEVELS[G.id]||m).title||"",u=PRES[G.id];
+  return `<section class="gamehead"><div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 280px">
+    <button class="btn ghost small" data-go="world" style="align-self:flex-start">← Mission path</button>
+    <span class="eyebrow">${WN().name}${m.lv&&COURSE_LV[W]?" · "+COURSE_LV[W][m.lv].name:""}</span><h2>${title}: Presentation</h2></div></section>
+    ${stepsBar(0)}
+    ${u?`<div class="deckbox"><iframe src="${esc(presUrl(u))}" title="Presentation: ${esc(title)}" allowfullscreen loading="lazy"></iframe></div>
+      <p class="note" style="margin:0"><a href="${esc(u)}" target="_blank" rel="noopener">Open the presentation full screen</a></p>`
+    :`<div class="card deckempty"><svg viewBox="0 0 64 48" width="72" height="54" aria-hidden="true"><rect x="4" y="4" width="56" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 38v8M22 46h20" stroke="currentColor" stroke-width="3"/><path d="M16 28l8-8 6 6 10-12 8 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+      <h3>The presentation for this lesson is coming soon</h3><p class="muted" style="margin:0">A mentor will add a presentation on this topic here. Meanwhile, go on to the short explanation and the task.</p></div>`}
+    <div class="row"><button class="btn" id="decked">To the explanation →</button></div>`;
+}
+
+/* ---------- tests: n questions drawn from a bank, pass mark, optional practical part (license) ---------- */
+function makeTest(id,o){const T={id,title:o.title,goal:o.goal,
+  init(){G.qs=shuffle(o.Q.map((_,i)=>i)).slice(0,o.n);G.perm=o.Q.map(q=>shuffle(q.o.map((_,i)=>i)));G.i=0;G.pick=null;G.checked=false;G.score=0;G.done=false;G.wrong=[]},
+  view(){
+    const n=o.n;
+    if(G.done){
+      const pass=G.score>=o.pass;
+      const rev=G.wrong.length?`<details class="card"><summary><b>Questions you got wrong (${G.wrong.length})</b></summary><ul class="wronglist">${G.wrong.map(k=>{const q=o.Q[k];return `<li><b>${q.q}</b><br><span class="note">${q.w}</span></li>`}).join("")}</ul></details>`:"";
+      return headHtml(T,"")+(pass?`<div class="win"><h3>${o.practical?"You passed the computer part":"You passed the test"}</h3>${stars(G.earned)}
+        <p style="margin:0"><b class="mono">${G.score}/${n}</b> · You earned <b class="mono">+${G.gain} XP</b>. ${o.practical?"Now the practical part in the workshop, with a mentor:":o.next||""}</p>
+        ${o.practical?`<ul style="margin:0;padding-inline-start:20px">${o.practical.map(x=>`<li>${x}</li>`).join("")}</ul><p class="note" style="margin:0">The mentor approves the license in the mentor view.</p>`:""}
+        <div class="row"><button class="btn" data-go="world">To the mission path</button></div></div>${rev}`
+      :`<div class="result"><div class="err"><span class="ic">!</span><p><b class="mono">${G.score}/${n}</b>. needs ${o.pass} to pass. Read the explanations for the questions you missed and try again. The questions and order change.</p></div>
+        <div class="row"><button class="btn" data-play="${id}">New test</button><button class="btn ghost" data-go="world">To the mission path</button></div></div>${rev}`);
+    }
+    const k=G.qs[G.i],q=o.Q[k];
+    return headHtml(T,"")+`<div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="tprog" aria-hidden="true"><i style="width:${G.i/n*100}%"></i></div>
+      <span class="qcount">Question ${G.i+1} of ${n} · needs ${o.pass} correct · Correct so far: ${G.score}</span>${q.art?`<div class="art">${q.art}</div>`:""}<h3 style="font-size:19px">${q.q}</h3>
+      <div class="opts">${G.perm[k].map(i=>`<button class="opt ${G.checked?(i===q.a?"ok":i===G.pick?"no":""):""}" data-o="${i}" aria-pressed="${G.pick===i}" ${G.checked?"disabled":""}><b>${q.o[i]}</b></button>`).join("")}</div>
+      ${G.checked?`<p class="why">${G.pick===q.a?"<b>Correct.</b> ":"<b>Not quite.</b> "}${q.w}</p>`:""}
+      <div class="row">${G.checked?`<button class="btn" id="next">${G.i<n-1?"Next question":"To the result"}</button>`:`<button class="btn" id="chk" ${G.pick===null?"disabled":""}>Check</button>`}</div></div>`;
+  },
+  bind(){
+    app.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(G.checked)return;G.pick=+b.dataset.o;render()});
+    on("chk",()=>{G.checked=true;const k=G.qs[G.i];if(G.pick===o.Q[k].a)G.score++;else G.wrong.push(k);render()});
+    on("next",()=>{if(G.i<o.n-1){G.i++;G.pick=null;G.checked=false;render();window.scrollTo(0,0);return}
+      G.done=true;G.attempts=1;
+      if(G.score>=o.pass){const st=G.score===o.n?3:G.score>=o.n-1?2:1;award(st,false);if(o.practical){S.m[id].approved=false;save()}}else failAttempt();
+      render();window.scrollTo(0,0)});
+  }};
+return T}
+
+/* ---------- level 1 test: basics ---------- */
+const MOD_ELT1=makeTest("elt1",{title:"Level 1 test: Basics",n:10,pass:8,next:"Level 2 is open: CAN, sensors and power budget.",
+  goal:"Ten questions from a bank. Each one is a real workshop situation. You need 8 correct to unlock level 2.",
+  Q:[
+    {q:"A 40A PDH channel feeds a motor through 14 AWG wire. What is the problem?",o:["The wire is too thin and will burn before the fuse trips","The fuse is too small, and the motor will not get enough current","No problem, as long as the motor draws less than 30A","It needs 18 AWG wire, which suits a fuse of 40A"],a:0,w:"A 40A fuse needs at least 12 AWG. 14 AWG is too thin: in a short the wire heats and burns before the fuse can trip."},
+    {q:"In what order does current flow from the battery’s positive?",o:["Battery, main breaker, PDH, then the devices","Battery, PDH, main breaker, then the devices","Battery, roboRIO, PDH, then the devices","Battery, main breaker, roboRIO, then the PDH"],a:0,w:"The main breaker sits on the positive between the battery and the PDH, and the PDH feeds all devices. The roboRIO is just another PDH load."},
+    {q:"A teammate wired a 20A channel with 12 AWG wire. What is true?",o:["Fine: a thicker wire is allowed, just heavier","Wrong: wire that thick stops the fuse from tripping","Wrong: every channel needs exactly the table’s gauge","OK only if you swap the fuse for one of 40A"],a:0,w:"The manual’s table sets a minimum gauge. A thicker wire is always allowed. It is just heavier and less flexible."},
+    {q:"Why must the main breaker be in an easy-to-reach spot?",o:["Because it is the off switch field staff press","Because it must be replaced after every match","Because it gets very hot and needs good airflow","Because that is where you read battery voltage in the pit"],a:0,w:"The main breaker is how you turn off the whole robot at once. Referees and field staff need to reach it fast."},
+    {q:"What is true about 6 AWG wire compared with 18 AWG?",o:["Thicker, carries more current, used for the main path","Thinner, more flexible, and used mainly for sensors","Thicker, but carries less current due to resistance","The same gauge, only with tougher insulation"],a:0,w:"In AWG a small number is a thick wire. 6 AWG carries all the robot’s current in the main path."},
+    {q:"You crimped a ferrule onto a 12 AWG wire, and it pulls off easily. What is the most likely cause?",o:["The wrong ferrule size, or a crimp on the insulation","The wire is too thick for a regular channel on the PDH","The PDH clamp was not tightened enough","Ferrules are not meant to survive a hard pull"],a:0,w:"The ferrule is chosen by wire gauge, and the crimp must be on the copper. Otherwise it comes out by hand, and it will come out in a hit too."},
+    {q:"Which connector fits a 6 AWG wire that goes to a bolt on the main breaker?",o:["A ring lug, crimped and bolted with a washer","A big ferrule under the bolt head","Bare copper wrapped around the bolt","Powerpole connected straight to the bolt"],a:0,w:"A bolt takes a ring lug. Wrapped copper or a ferrule under a bolt works loose and heats up."},
+    {q:"Why don’t we solder wire ends on the robot?",o:["Solder stiffens the wire, and it cracks from vibration","Solder does not carry high current like copper","The manual bans solder anywhere on the robot","Solder heats up and loosens the insulation"],a:0,w:"The soldered part is stiff, and right after it the wire bends and cracks from vibration. Crimp a connector instead."},
+    {q:"What is the right marking for a wire pair from the PDH to a motor?",o:["Red to positive, black to negative, same gauge","Red to positive, black to negative, black thinner","Black to positive, red to negative, same gauge","Any color is fine, as long as you mark it with a pen"],a:0,w:"Red is positive and black is negative, and both are the same gauge. The same current flows through both."},
+    {q:"The fuse on the intake motor’s channel keeps tripping. What is the first step?",o:["Check if the mechanism is jammed, or the wire is shorted","Put in a bigger fuse so it stops tripping","Swap the wire for a thinner, more flexible one","Move the motor to another channel on the PDH"],a:0,w:"A tripping fuse is telling you there is a problem: a jammed mechanism drawing lots of current, or a short. A bigger fuse only hides it until something burns."},
+    {q:"What is important to check on the battery’s SB50 connector?",o:["That the contacts are crimped well and locked in the housing","That the connector is taped so a hit cannot open it","That its wires are thinner than the main path","That it is bolted on, not just pushed together"],a:0,w:"All the robot’s current passes through the SB50. A loose contact heats up and causes voltage drops. Check the crimps and that the contacts are locked in."},
+    {q:"What is the PDH’s job on the robot?",o:["Split the current into channels, each with a fuse","Convert 12V to 5V for the controllers","Handle communication between motors and code","Charge the battery while the robot is on in the pit"],a:0,w:"The PDH splits the main-path current into channels, and each channel has a fuse that protects its wire."},
+    {q:"You see 5 mm of bare copper between the insulation and the ferrule. What do you do?",o:["Cut, strip to the right length and crimp again","Wrap it in three layers of tape and carry on","Crimp a second ferrule over the first to cover it","Leave it, the copper goes into the PDH"],a:0,w:"Bare copper is a short waiting to happen. Fix the joint itself: strip exactly the length of the ferrule."},
+    {q:"A 30A PDH channel. What is the thinnest wire allowed?",o:["14 AWG","16 AWG","18 AWG","20 AWG"],a:0,w:"By the manual’s table: 40A needs 12 AWG, 30A needs 14 AWG, and 20A needs 18 AWG."}
+  ]});
+
+/* ---------- level 2 test: systems ---------- */
+const MOD_ELT2=makeTest("elt2",{title:"Level 2 test: Systems",n:10,pass:8,next:"Level 3 is open: inspection, batteries and the license test.",
+  goal:"Ten questions on CAN, sensors, power budget and routing. Some need a short calculation. You need 8 correct to unlock level 3.",
+  Q:[
+    {q:"A CAN chain has 8 devices. Where does the 120Ω resistor go?",o:["On the last device, at the far end from the roboRIO","On the first device, closest to the roboRIO","On every device, so each gets a clean signal","In the middle of the chain, to balance the signal"],a:0,w:"The roboRIO is one end and has a built-in resistor. At the other end you put 120Ω (or switch on the PDH resistor if it is last)."},
+    {q:"Three motors at the end of the CAN chain vanished together. Where do you look?",o:["At the connector between the last working one and the first missing one", "In the controller of the last motor in the chain", "In the code, since all three vanished at once", "In the fuses of all three motors on the panel"],a:0,w:"Several devices in a row vanishing together: the chain broke at one point, between the last one that works and the first one that does not."},
+    {q:"By the team convention (10 numbers per system), which ID does the intake’s second motor get?",o:["11","2","21","12"],a:0,w:"Drive 0 to 9, intake 10 to 19, arm 20 to 29. The intake’s first motor is 10, and the second is 11."},
+    {q:"In one CAN connector, yellow was joined to green by mistake. What happens?",o:["Errors across the bus, the signal after it is flipped", "Only the device next to the connector stops", "Nothing, the CAN bus detects direction itself", "All the motors will spin the other way"],a:0,w:"CAN High and CAN Low are a pair. Swapping them at one point breaks the signal for the whole bus, and every device shows comms errors."},
+    {q:"Where do you connect a simple limit switch?",o:["To the signal pin and ground of a DIO", "To a 20A channel on the panel, + and −", "Into the CAN chain, between two motors", "To a PWM port, through a motor controller"],a:0,w:"A limit switch is a digital sensor: it closes or opens a circuit. Connect it to signal and ground on a DIO port."},
+    {q:"A normally open limit switch is on a DIO, which has an internal pull-up. What does the code read when it is not pressed?",o:["true, because the resistor pulls the signal up", "false, because the switch is open and carries no current", "A number from zero to five, by the press", "Nothing, until the first press"],a:0,w:"Unpressed, the circuit is open and the pull-up holds the line at true. A press connects to ground, and the code reads false."},
+    {q:"Driving forward, the wheel encoder’s distance goes down. What is the cleanest fix?",o:["Invert the encoder direction in the code config","Swap the order of the motor’s power wires","Add a minus sign everywhere that reads it","Physically turn the encoder around on the shaft"],a:0,w:"Set the encoder as inverted once. Minus signs scattered through the code lead to bugs."},
+    {q:"A motor draws 40A, and the battery has 0.02Ω internal resistance. How much does the voltage drop?",o:["0.8V","2.0V","0.5V","8.0V"],a:0,w:"Ohm’s law: V = I × R = 40 × 0.02 = 0.8V."},
+    {q:"In a push, four drive motors draw 60A each, plus 20A for the rest. The battery rests at 12.6V with 0.015Ω. Roughly what is the voltage?",o:["8.7V","11.7V","6.3V","12.2V"],a:0,w:"Total current 4 × 60 + 20 = 260A. Voltage drop 260 × 0.015 = 3.9V, so 12.6 − 3.9 = 8.7V."},
+    {q:"Why limit current on drive motors, even when the fuses hold?",o:["So the voltage does not drop to brownout in a push","So the motors reach a higher top speed","Because fuses do not work without a limit in code","Because the manual requires a 20A limit on every motor"],a:0,w:"All the motors together can draw enough current to pull the voltage below the brownout threshold. Current limits protect the voltage."},
+    {q:"A motor gets 12V and draws 30A. What is the power?",o:["360W","42W","2.5W","400W"],a:0,w:"Power is voltage times current: P = V × I = 12 × 30 = 360W."},
+    {q:"A wire crosses the pivot of a rotating arm. What should you do?",o:["Leave a slack service loop that allows motion","Pull the wire tight and tie it on both sides","Switch to a thinner wire so it bends","Put a Powerpole connector right at the pivot"],a:0,w:"A service loop gives the wire enough length as the arm turns. A tight wire will snap or rip out its connector."},
+    {q:"A CAN cable runs right next to a motor power cable. What is true?",o:["Fine, a twisted pair resists interference","Not allowed, it needs at least 30 cm of space","OK only if you add a ferrite ring","Not allowed, CAN must run in a metal tube"],a:0,w:"CAN is a twisted pair, so it resists interference. What matters is that it is tied down and protected, not that it is far from power cables."},
+    {q:"Why does the robot radio get power from a separate regulated supply?",o:["So it does not shut off when voltage dips in a brownout","Because the radio needs 24V that only the PDH gives","Because the radio draws more current than all the motors","Because the manual forbids connecting the radio to the PDH"],a:0,w:"If the radio shuts off in a voltage dip, the robot loses comms for several seconds until the radio boots. A regulated supply keeps it on."}
+  ]});
+
+/* ---------- final license: harder, 12 from 18, pass 9 ---------- */
+const MOD_ELIC=makeTest("lic",{title:"Electrical license test",n:12,pass:9,
+  practical:["Crimp a lug onto 6 AWG wire and pass a pull test","Wire a PDH channel with the right fuse and wire, and explain why","Test a battery on the tester and decide if it goes into a match"],
+  goal:"12 questions from the whole course, at competition level. You need 9 correct to move on to the hands-on part in the workshop.",
+  Q:[
+    {q:"Inspection finds a 14 AWG wire on a 40A channel, and a missing 120Ω resistor at the end of the CAN bus. What do you fix?",o:["Switch to 12 AWG and add a resistor at the chain’s end","Switch to a 30A fuse and leave the chain with no resistor","Add a resistor next to the roboRIO and keep the wire","Nothing, both of them pass inspection"],a:0,w:"The wire is too thin for a 40A fuse, and the chain needs a resistor at the far end. The roboRIO end already has a built-in one."},
+    {q:"Before a match, the tester shows 12.4V at rest and 0.025Ω. What do you do?",o:["Switch to a battery with lower internal resistance","Use it, 12.4V at rest is a great match voltage","Raise the current limit to make up for the battery","Connect two batteries in parallel"],a:0,w:"Resting voltage is not the whole story. 0.025Ω is high, and the voltage will drop hard in a push. A good battery is much lower."},
+    {q:"Mid-match the robot loses comms for a second and comes back, always after a collision. What is most likely?",o:["A loose plug on the radio’s power or network cable", "A code bug that crashes only on a collision", "A motor fuse that trips and resets itself", "The battery drains from the impact of the hit"],a:0,w:"A short dropout tied to a hit is almost always a loose physical connection, usually the radio’s power or cable."},
+    {q:"After deploying new code: Communications is green, Robot Code is red. What is the first step?",o:["Read the log to find why the code crashed", "Replace the network cable to the radio", "Swap the battery and try again in a minute", "Check every fuse on the panel one by one"],a:0,w:"There is comms, but the code is not running. The log says exactly which line it crashed on."},
+    {q:"The RSL light is flashing. What does it mean?",o:["The robot is enabled and may move at any moment","The robot is on but not enabled yet","There is a CAN fault to check in the log","The battery is weak and needs replacing"],a:0,w:"RSL is solid when the robot is on but disabled, and flashes when it is enabled. Keep your hands out."},
+    {q:"In a push the voltage drops to 7V and the motors stutter. Which combination helps most?",o:["Supply current limits, and a charged low-resistance battery","Bigger fuses, and thinner, lighter wires","More drive motors, and looser current limits in code","A big capacitor on the PDH, with no code changes"],a:0,w:"Less current and less internal resistance = less voltage drop. Fuses and wires do not change the drop."},
+    {q:"Only one motor is missing on CAN, and every device after it in the chain works. What is most likely?",o:["ID is duplicated or wrong on this motor’s controller","The chain is broken right before this motor","The termination resistor is missing at the end","The roboRIO failed to load the code"],a:0,w:"If the devices after it work, the chain is whole. The problem is in the device itself: a duplicate ID, a wrong ID, or a faulty controller."},
+    {q:"A wire pair passes through a hole in sheet metal with no grommet. Why does it fail inspection?",o:["The metal edge cuts the insulation under vibration and makes a short","The sheet metal disturbs the nearby CAN signal","The wire heats up more when it touches metal","No wire may pass through the frame at all"],a:0,w:"A sheet-metal edge is as sharp as a knife. Vibration lets it cut the insulation, and the wire shorts to the frame. Fit a grommet or edge guard."},
+    {q:"You crimped a lug onto a 6 AWG wire. What confirms it is ready?",o:["A hard pull test, and no bare copper behind it","That the lug looks flat and shiny after crimping","That the multimeter shows continuity end to end","That the lug does not warm up when the battery is connected"],a:0,w:"A bad crimp can still show continuity. Only a pull test shows the crimp holds, and with no bare copper there is no short risk."},
+    {q:"In a push the robot draws 300A from a 0.012Ω battery that reads 12.6V at rest. What is the voltage?",o:["9.0V","12.2V","3.6V","7.2V"],a:0,w:"Voltage drop 300 × 0.012 = 3.6V, so 12.6 − 3.6 = 9.0V."},
+    {q:"What happens when the roboRIO goes into brownout (about 6.8V)?",o:["Motor outputs turn off, while the controller and radio keep running","The whole robot shuts off and restarts after a minute","Only the drive motors stop, everything else keeps going","The main breaker trips and cuts the battery"],a:0,w:"The roboRIO turns off its outputs to protect itself and the radio, and turns them back on when the voltage recovers."},
+    {q:"You found two arm motors with ID 21. How do you fix it by the convention?",o:["One stays 21, the other gets 22, inside the arm range","Both move to 1 and 2 to keep it simple","One gets 31 to keep the two motors apart","Leave them, they are in the same system"],a:0,w:"Every motor gets its own ID, inside its system’s range: arm 20 to 29."},
+    {q:"A motor wire runs next to a chain with no guard. Which fix is right?",o:["Route it away from the chain, or add a hard guard","Wrap the wire in extra-thick electrical tape","Switch to a thicker wire that will not get cut","Shorten the wire so it is tighter"],a:0,w:"A chain grabs and cuts anything. Tape will not stop it. Move the wire away or guard it."},
+    {q:"What is true about the main breaker before inspection?",o:["Easy to reach and marked, so the robot can be shut off fast","Hidden inside the robot so a hit cannot damage it","On the negative wire, after the PDH","Behind a locked cover only the driver can open"],a:0,w:"The breaker is on the positive, between the battery and the PDH, in a spot that is easy to reach to turn the robot off."},
+    {q:"The battery is not strapped to the robot. What is that at inspection?",o:["A fail: the battery must be secured so it cannot move","OK, if the SB50 connector holds it in place","OK, if it sits at the bottom of the robot","A fail only if the battery weighs over 6 kg"],a:0,w:"A loose battery moves in a hit, rips wires and endangers people. It must be secured."},
+    {q:"What is the thinnest wire allowed in the main path, from the battery to the PDH?",o:["6 AWG","8 AWG","10 AWG","12 AWG"],a:0,w:"The main path needs at least 6 AWG. Thicker wire is allowed, thinner is not."},
+    {q:"The 120A main breaker trips every match, always near the end. What do you do?",o:["Measure the total draw and limit current", "Fit a stronger breaker that will not trip", "Add a second breaker in parallel", "Cool the breaker with a small fan"],a:0,w:"The robot draws too much current for too long. A bigger breaker is not allowed by the manual. Cut the draw."},
+    {q:"The yellow and green CAN wires are untwisted for a meter. What is the risk?",o:["Sensitivity to noise, and on-and-off comms errors","The motors will get less current from the PDH","The robot will fail the weight check","No risk, the twist is only for neatness"],a:0,w:"The twist is what cancels interference. Without it you get on-and-off errors that are very hard to find."}
+  ]});
+
+/* ---------- new lessons ---------- */
+const MOD_ESENS=makeQuiz("esens",{title:"Sensors",pass:5,
+  goal:"Six questions on wiring and reading sensors. Some make you think about what the code will read.",
+  items:[
+    {q:"Which sensor fits for knowing the elevator reached the bottom?",o:["A limit switch pressed at the bottom","A camera that spots the elevator from afar","A current meter on the motor’s channel","A voltmeter on the robot battery"],a:0,w:"A limit switch is the simple, reliable way to know a mechanism reached its end. It is often used to zero the encoder too."},
+    {q:"A normally open limit switch is on a DIO with a pull-up. The elevator presses it. What does the code read?",o:["false, because the press connects the signal to ground", "true, because the press sends full voltage to the pin", "It depends how hard the elevator presses", "The code gets the distance from the switch in cm"],a:0,w:"Unpressed, the pull-up gives true. A press closes the circuit to ground, and the code reads false. That is why the value is often inverted in code."},
+    {q:"A limit switch gets pressed, but the code always reads true. What is most likely?",o:["The wire is broken or not on the right pin", "The main controller needs a firmware update", "The main controller’s fuse tripped", "The switch is too strong for this port"],a:0,w:"If the reading is stuck on the open-circuit value, the switch is not connected at all: a broken wire, the wrong pin, or a reversed connector."},
+    {q:"What does an encoder measure?",o:["How far the shaft turned, and which way", "How much current flows through the motor now", "How hot the motor gets after a match", "How far the robot is from the wall"],a:0,w:"An encoder counts turns (or parts of a turn) and direction. From that you work out distance, angle and speed."},
+    {q:"The Kraken’s built-in sensor reads 2 turns, and there is a 10:1 reduction to the arm. How far did the arm turn?",o:["0.2 turns","20 Rotations","2 Rotations","5 Rotations"],a:0,w:"The motor’s sensor counts motor turns. After a 10:1 reduction the arm turns 10 times less: 2 ÷ 10 = 0.2."},
+    {q:"Why add an absolute encoder (like a CANcoder) on an arm pivot?",o:["To know the angle as soon as the robot turns on","So the motor draws less current when lifting","To replace the limit switch everywhere","So the arm turns faster"],a:0,w:"A relative encoder starts at zero at every power-on. An absolute encoder knows the real angle from the first moment, with no zeroing."}],
+  lesson:"A digital sensor (limit switch) answers yes or no, and connects to DIO. An encoder counts turns and direction. And an absolute encoder knows where it is right at power-on."});
+const MOD_EPOWER=makeQuiz("epower",{title:"Power budget",pass:5,
+  goal:"Six questions with a short calculation. A calculator is allowed.",
+  items:[
+    {q:"A motor draws 50A, and the battery has 0.02Ω internal resistance. How much does the voltage drop?",o:["1.0V","2.5V","0.4V","10V"],a:0,w:"V = I × R = 50 × 0.02 = 1.0V."},
+    {q:"In a push the robot draws 200A. The battery rests at 12.5V with 0.015Ω. What is the voltage?",o:["9.5V","12.2V","3.0V","11.0V"],a:0,w:"Drop 200 × 0.015 = 3.0V. 12.5 − 3.0 = 9.5V."},
+    {q:"Below 6.8V there is a brownout. The battery rests at 12.6V with 0.02Ω. How much current can the robot draw before that?",o:["290A","630A","145A","58A"],a:0,w:"You can lose up to 12.6 − 6.8 = 5.8V. I = V ÷ R = 5.8 ÷ 0.02 = 290A."},
+    {q:"A motor at 12V draws 25A. What is the power?",o:["300W","37W","2.1W","250W"],a:0,w:"P = V × I = 12 × 25 = 300W."},
+    {q:"Four drive motors are limited to 40A each, and two arm motors to 30A each. What is the maximum current?",o:["220A","140A","70A","280A"],a:0,w:"4 × 40 + 2 × 30 = 160 + 60 = 220A."},
+    {q:"You swapped a 0.025Ω battery for a 0.012Ω one, and the robot draws 250A. How much voltage did you save in a push?",o:["3.25V","6.25V","1.30V","0.13V"],a:0,w:"Before: 250 × 0.025 = 6.25V. After: 250 × 0.012 = 3.0V. The difference is 3.25V. That is the gap between a brownout and a robot that drives."}],
+  lesson:"Two laws are enough: voltage drop V = I × R, and power P = V × I. Add up the current of all the motors, and check that the voltage in a push stays above the brownout threshold."});
+const MOD_ECARE=makeQuiz("ecare",{title:"Battery care",pass:5,
+  goal:"Six battery decisions, from charging to retiring them.",
+  items:[
+    {q:"A battery came back from a match very hot. What do you do?",o:["Wait for it to cool, then put it on the charger", "Put it on the charger now so it is ready", "Cool it in cold water to save time", "Put it in the freezer for a few minutes"],a:0,w:"Charging a hot battery shortens its life and is dangerous. Let it cool in the air."},
+    {q:"How do you lift and carry a battery?",o:["By the handle or body, never by the wires", "By the wires, since they are thick and strong", "By the big connector, it is easiest to grip", "It does not matter how, if you do it fast"],a:0,w:"Pulling on the wires loosens their joint to the battery cells, a common cause of voltage drops and ruined batteries."},
+    {q:"A battery has a dent in its side, and the plastic is slightly swollen. What do you do?",o:["Retire it and mark it as unusable","Use it only for practice, not competition","Charge it more slowly than usual","Clamp it tighter in its mount"],a:0,w:"A damaged battery can leak and overheat. Retire it right away and do not use it at all."},
+    {q:"Why does each battery get a number, with a log of charging and tests?",o:["To know which is good for a match and which is fading","Because the manual requires a number on each battery","So every driver gets their own fixed battery","To share the batteries evenly between crews"],a:0,w:"With a log you see which battery is fading over the season, and you always take the best ones into important matches."},
+    {q:"The battery tester shows 12.9V but a resistance of 0.030Ω. What do you conclude?",o:["It is charged but weak: not for an important match","It is excellent, since the resting voltage is high","Charge it again up to 13. 5V","The tester is broken, voltage and resistance are unrelated"],a:0,w:"Resting voltage shows charge. Resistance shows how far the voltage drops under load. 0.030Ω is too high for a match."},
+    {q:"The batteries sit in the workshop for a month unused. How do you store them?",o:["Partly charged, in a cool dry place","Completely empty, so they do not wear out","On the charger the whole month","Inside the robot, connected to the breaker"],a:0,w:"A lead-acid battery left empty is ruined. Keep it charged in a cool place, and check it now and then."}],
+  lesson:"A good battery is part of the robot: let it cool before charging, carry it by the body, keep a log, test resistance, and retire any damaged battery."});
+
+Object.assign(MODS,{elt1:MOD_ELT1,elt2:MOD_ELT2,lic:MOD_ELIC,esens:MOD_ESENS,epower:MOD_EPOWER,ecare:MOD_ECARE});
+
+/* concept pages for the new lessons */
+Object.assign(LEARN,{
+  esens:[{h:"Digital sensor",p:`A limit switch answers one question: pressed or not. Connect it to the ${M_("DIO")} port on the roboRIO, using the signal pin and ground.`},
+    {h:"pull-up",p:`The DIO port has a resistor that pulls the signal to${M_("true")} when the circuit is open. A pressed switch connects the signal to ground, and the code reads ${M_("false")}.`},
+    {h:"Encoder",p:`An encoder counts how far a shaft turned and in which direction. Kraken motors have a built-in encoder, but it counts motor turns, before the gearbox.`},
+    {h:"Absolute encoder",p:`A regular encoder starts at zero at every power-on. An absolute encoder, like a CANcoder, knows the real angle the moment the robot turns on, and connects to CAN.`}],
+  epower:[{h:"Ohm’s law",p:`Voltage drop equals current times resistance: ${M_("V = I × R")}. A battery has a small internal resistance, so every amp the motors draw costs a little voltage.`},
+    {h:"Add up the current",p:`In a push all the motors pull at once. The total current is the sum of them all, and that decides how far the voltage drops.`},
+    {h:"Power",p:`Power is voltage times current: ${M_("P = V × I")}. A motor drawing ${M_("30A")} In${M_("12V")} uses ${M_("360W")}.`},
+    {h:"The brownout threshold",p:`When the voltage drops below${M_("6.8V")} (roughly), the roboRIO cuts the motors. Design so that even in the hardest push the voltage stays above it.`}],
+  ecare:[{h:"Charging",p:`Let the battery cool after a match, and only then charge it. Never charge a hot or damaged battery.`},
+    {h:"Test before a match",p:`A battery tester shows two numbers: resting voltage (how charged it is) and internal resistance (how far the voltage drops under load). Both matter.`},
+    {h:"Battery log",p:`Every battery gets a number. Write down when it was charged and what the tester showed. That is how you know which battery goes into the big match.`},
+    {h:"When to retire a battery",p:`A battery with a dent, crack, swelling or loose terminal is retired at once. Batteries are no place to save money.`}]
+});
 
 /* ================= world: motors and gearboxes ================= */
 PATHS.motor=[

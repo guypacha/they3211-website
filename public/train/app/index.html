@@ -441,6 +441,31 @@ button.sitem:active{transform:scale(.97)}
 .lb li{grid-template-columns:30px 36px minmax(0,1fr) auto auto}
 @media (max-width:460px){.lb li{grid-template-columns:26px 36px minmax(0,1fr) auto}}
 
+/* electrical course: lesson steps, presentation slot, level headers, tests */
+.steps3{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;counter-reset:none}
+.steps3 li{display:flex}
+.steps3 li>span,.steps3 li>button,.steps3 li{align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.steps3 li{border-radius:999px;padding:6px 10px;background:var(--surface);border:1.5px solid var(--line);justify-content:center}
+.steps3 li button{display:flex;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.steps3 li .mono{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink,inherit);font-size:12px;flex:none}
+.steps3 li.done{border-color:var(--good);color:var(--good)}
+.steps3 li.done .mono{background:var(--good);color:#fff}
+.steps3 li.now{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.steps3 li.now .mono{background:var(--accent);color:#fff}
+.deckbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);background:#0E1621}
+.deckbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.deckempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 18px;color:var(--accent);border-style:dashed}
+.deckempty h3{color:var(--ink,inherit)}
+.lvhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px;padding:10px 14px;border-radius:12px;background:var(--accent-soft);position:relative;z-index:1}
+.lvhead:first-child{margin-top:4px}
+.lvhead b{display:block;font-family:var(--f-head);font-size:16px;color:var(--accent)}
+.lvhead span:not(.pill){font-size:13px;color:var(--muted)}
+.mission.testm .node{border-radius:14px}
+.tprog{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.tprog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.wronglist{margin:10px 0 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px}
+details.card summary{cursor:pointer}
+
 /* UX polish: next mission stands out, success pulses once, unlock crossfades, concept cards reveal in order */
 .mission.next{background:var(--accent-soft);border-radius:16px;padding-inline:10px;box-shadow:inset 0 0 0 2px var(--accent)}
 .mission.next .pill{background:var(--accent);color:#fff}
@@ -704,12 +729,16 @@ function worldView(){
       const st=missionState(i),L=LEVELS[m.id]||m,rec=S.m[m.id],cx=[i===nx?"next":"",fx.done===m.id?"justdone":"",fx.open===m.id?"justopen":""].join(" ");
       const wait=ACC&&isLic(m.id)&&st==="done"&&!rec.approved;
       const right=wait?`<span class="pill p-prog">ממתין לאישור מנטור</span>`:st==="done"?stars(rec.stars):st==="open"?`<span class="pill p-prog">שחק</span>`:`<span class="pill p-none">${m.play?"נעול":"בקרוב"}</span>`;
-      return `<button class="mission ${st} ${cx}" ${st==="lock"?"disabled":""} data-play="${m.id}">
+      const CL=typeof COURSE_LV!=="undefined"&&COURSE_LV[W],lvh=CL&&m.lv&&(i===0||MISSIONS[i-1].lv!==m.lv)?(()=>{const ms=MISSIONS.filter(x=>x.lv===m.lv),dn=ms.filter(x=>S.m[x.id]&&S.m[x.id].done).length;
+        return `<div class="lvhead"><div><b>${CL[m.lv].name}</b><span>${CL[m.lv].desc}</span></div><span class="pill ${dn===ms.length?"p-done":"p-none"} mono">${dn}/${ms.length}</span></div>`})():"";
+      return lvh+`<button class="mission ${st} ${cx} ${m.test?"testm":""}" ${st==="lock"?"disabled":""} data-play="${m.id}">
         <span class="node">${st==="done"?"✓":i+1}</span><span><h3>${L.title}</h3><p>${L.short}</p></span>${right}</button>`}).join("")})()}</div>`;
 }
 function gameView(){
-  if(typeof LEARN!=="undefined"&&LEARN[G.id]&&!G.learned)return learnView();
-  const h=MODS[G.id]?MODS[G.id].view():wireView();
+  const dk=typeof hasDeck!=="undefined"&&hasDeck(G.id),sb=(x,k)=>dk?x.replace("</section>","</section>"+stepsBar(k)):x;
+  if(dk&&!G.decked)return deckView();
+  if(typeof LEARN!=="undefined"&&LEARN[G.id]&&!G.learned)return sb(learnView(),1);
+  const h=sb(MODS[G.id]?MODS[G.id].view():wireView(),2);
   if(typeof LEARN==="undefined"||!LEARN[G.id])return h;
   return h.replace(`<button class="btn ghost small" data-go="world" style="align-self:flex-start">→ שביל המשימות</button>`,`<div class="row" style="gap:8px"><button class="btn ghost small" data-go="world">→ שביל המשימות</button><button class="btn ghost small" id="relearn">ההסבר שוב</button></div>`)}
 function wireView(){
@@ -774,6 +803,8 @@ function startGame(id){
   view="game";render();window.scrollTo(0,0);
 }
 function bindGame(){
+  app.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.step;closeSheet();if(k===0){G.decked=false}else{G.learned=false}render();window.scrollTo(0,0)}));
+  if(typeof hasDeck!=="undefined"&&hasDeck(G.id)&&!G.decked){const b=document.getElementById("decked");if(b)b.addEventListener("click",()=>{G.decked=true;render();window.scrollTo(0,0)});return}
   if(typeof LEARN!=="undefined"&&LEARN[G.id]){
     if(!G.learned){const b=document.getElementById("learned");if(b)b.addEventListener("click",()=>{G.learned=true;render();window.scrollTo(0,0)});return}
     const r=document.getElementById("relearn");if(r)r.addEventListener("click",()=>{closeSheet();G.learned=false;render();window.scrollTo(0,0)});
@@ -2217,13 +2248,13 @@ const crimpSvg=(awg,col,end)=>`<svg viewBox="0 0 400 160" aria-hidden="true">${w
 const MOD_ECRIMP=makeQuiz("ecrimp",{title:"עמדת הקרימפ",pass:5,shuffle:false,
   goal:"בעמדת הקרימפ: לכל קצה חוט בוחרים מחבר, ואחרי זה בודקים שהכיווץ טוב. התמונה של המחבר מופיעה אחרי הבדיקה.",
   items:[
-    {tag:"מחבר",art:c=>crimpSvg(6,"var(--wire-red)",c?"sb":null),q:"חוט 6 AWG מהסוללה. לאיזה מחבר?",o:["Anderson SB50","Powerpole קטן","פרול"],a:0,w:"SB50 הוא המחבר הגדול של הסוללה. כל זרם הרובוט עובר בו, ולכן הוא גדול ומחזיק חוט עבה."},
-    {tag:"מחבר",art:c=>crimpSvg(6,"var(--wire-red)",c?"ring":null),q:"חוט 6 AWG שמתחבר לבורג במפסק הראשי. מה שמים בקצה?",o:["נעל עם עין (ring lug) שמכווצים ומבריגים","מלפפים את הנחושת סביב הבורג","פרול"],a:0,w:"לבורג מחברים נעל עם עין. נחושת מלופפת משתחררת ומתחממת."},
-    {tag:"מחבר",art:c=>crimpSvg(12,"var(--wire-red)",c?"fer":null),q:"חוט 12 AWG שנכנס לערוץ ב־PDH. מה שמים בקצה?",o:["פרול בגודל של החוט","משאירים נחושת חשופה","מלחימים את הקצה"],a:0,w:"פרול מחזיק את כל הגידים יחד, והמהדק ב־PDH לוחץ עליו טוב. קצה מולחם נסדק ברעידות."},
-    {tag:"מחבר",art:c=>crimpSvg(12,"var(--wire-black)",c?"pp":null),q:"מאריכים חוט 12 AWG של מנוע, ורוצים לנתק אותו בקלות בפיט. מה מתאים?",o:["זוג Powerpole בגודל המתאים לחוט","סרט בידוד","קשירה בחוט"],a:0,w:"Powerpole הוא מחבר מהיר שמכווצים לחוט. בוחרים מגע בגודל שמתאים לעובי החוט."},
-    {tag:"כיווץ",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="170" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="150" y="82" width="20" height="12" fill="#D9822B"/><path d="M190 78v20M215 78v20" stroke="#5A6B7F" stroke-width="3"/></svg>`,q:"איפה הכיווץ צריך להיות?",o:["על הנחושת בתוך המחבר, לא על הבידוד","על הבידוד, כדי שיחזיק חזק","לא משנה"],a:0,w:"כיווץ על בידוד לא מחבר חשמלית את הנחושת. החוט ייראה מחובר וינתק באמצע מקצה."},
-    {tag:"כיווץ",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="200" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="170" y="82" width="30" height="12" fill="#D9822B"/></svg>`,q:"רואים נחושת חשופה בין הבידוד למחבר. מה עושים?",o:["חותכים ומכווצים מחדש עם אורך הפשטה נכון","עוטפים בסרט בידוד","זה בסדר"],a:0,w:"מפשיטים בדיוק באורך של אזור הכיווץ. נחושת חשופה היא קצר שמחכה לקרות."},
-    {tag:"בדיקה",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="200" height="16" rx="8" fill="#C9302A"/><rect x="220" y="76" width="70" height="24" fill="#BFC6CF" stroke="#7E8794"><animate attributeName="x" values="220;232;220" dur="1.2s" repeatCount="indefinite"/></rect><path d="M330 88h50M370 78l12 10-12 10" stroke="#0A6BB0" stroke-width="4" fill="none"/></svg>`,q:"גמרתם לכווץ. מה הבדיקה?",o:["מבחן משיכה: מושכים חזק ביד, והמחבר לא זז","מסתכלים שזה נראה טוב","מחכים למקצה"],a:0,w:"כל כיווץ עובר מבחן משיכה לפני שהוא נכנס לרובוט. מה שיוצא ביד, ייצא גם במכה."}],
+    {tag:"מחבר",art:c=>crimpSvg(6,"var(--wire-red)",c?"sb":null),q:"חוט 6 AWG מהסוללה. לאיזה מחבר?",o:["Anderson SB50", "Powerpole קטן", "מחבר Wago", "פרול רחב"],a:0,w:"SB50 הוא המחבר הגדול של הסוללה. כל זרם הרובוט עובר בו, ולכן הוא גדול ומחזיק חוט עבה."},
+    {tag:"מחבר",art:c=>crimpSvg(6,"var(--wire-red)",c?"ring":null),q:"חוט 6 AWG שמתחבר לבורג במפסק הראשי. מה שמים בקצה?",o:["נעל עין מכווצת, מוברגת מתחת לבורג", "נחושת מלופפת סביב הבורג ומהודקת", "פרול ארוך שנכנס מתחת לראש הבורג", "קצה מולחם שמכופף לוו סביב הבורג"],a:0,w:"לבורג מחברים נעל עם עין. נחושת מלופפת משתחררת ומתחממת."},
+    {tag:"מחבר",art:c=>crimpSvg(12,"var(--wire-red)",c?"fer":null),q:"חוט 12 AWG שנכנס לערוץ ב־PDH. מה שמים בקצה?",o:["פרול בגודל של החוט, מכווץ עד הסוף", "נחושת חשופה, שזורה היטב באצבעות", "קצה מולחם בבדיל, כדי שיהיה קשיח", "נעל עין קטנה שנכנסת מתחת למהדק"],a:0,w:"פרול מחזיק את כל הגידים יחד, והמהדק ב־PDH לוחץ עליו טוב. קצה מולחם נסדק ברעידות."},
+    {tag:"מחבר",art:c=>crimpSvg(12,"var(--wire-black)",c?"pp":null),q:"מאריכים חוט 12 AWG של מנוע, ורוצים לנתק אותו בקלות בפיט. מה מתאים?",o:["זוג Powerpole עם מגעים בגודל החוט", "חיבור מולחם עם שרוול מתכווץ מעליו", "מחבר Anderson SB50 כמו של הסוללה", "שני חוטים שזורים ועטופים בסרט"],a:0,w:"Powerpole הוא מחבר מהיר שמכווצים לחוט, עם מגעים בגודל שמתאים לעובי. SB50 גדול מדי לחוט כזה, והלחמה או סרט לא מתנתקים בפיט בצורה בטוחה."},
+    {tag:"כיווץ",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="170" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="150" y="82" width="20" height="12" fill="#D9822B"/><path d="M190 78v20M215 78v20" stroke="#5A6B7F" stroke-width="3"/></svg>`,q:"איפה הכיווץ צריך להיות?",o:["על הנחושת, בתוך הקנה של המחבר", "על הבידוד, כדי שהחוט לא יזוז", "חצי על הנחושת וחצי על הבידוד", "בקצה המחבר, רחוק מהחוט עצמו"],a:0,w:"כיווץ על בידוד לא מחבר חשמלית את הנחושת. החוט ייראה מחובר וינתק באמצע מקצה."},
+    {tag:"כיווץ",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="150" height="16" rx="8" fill="#C9302A"/><rect x="200" y="78" width="70" height="20" fill="#BFC6CF" stroke="#7E8794"/><rect x="170" y="82" width="30" height="12" fill="#D9822B"/></svg>`,q:"רואים נחושת חשופה בין הבידוד למחבר. מה עושים?",o:["חותכים, מפשיטים נכון ומכווצים מחדש", "עוטפים את האזור בסרט בידוד חזק", "שמים מעליו שרוול מתכווץ ומחממים", "משאירים, כי הנחושת לא נוגעת בכלום"],a:0,w:"מפשיטים בדיוק באורך של אזור הכיווץ. סרט או שרוול רק מסתירים את הבעיה, והנחושת עדיין יכולה לגעת במתכת ולעשות קצר."},
+    {tag:"בדיקה",art:`<svg viewBox="0 0 400 160" aria-hidden="true"><rect x="20" y="80" width="200" height="16" rx="8" fill="#C9302A"/><rect x="220" y="76" width="70" height="24" fill="#BFC6CF" stroke="#7E8794"><animate attributeName="x" values="220;232;220" dur="1.2s" repeatCount="indefinite"/></rect><path d="M330 88h50M370 78l12 10-12 10" stroke="#0A6BB0" stroke-width="4" fill="none"/></svg>`,q:"גמרתם לכווץ. מה הבדיקה?",o:["מבחן משיכה חזק ביד, והמחבר לא זז", "בדיקה בעין שהכיווץ נראה סימטרי", "מדידת מתח על החוט כשהרובוט דלוק", "מחכים למקצה ורואים אם זה מחזיק"],a:0,w:"כל כיווץ עובר מבחן משיכה לפני שהוא נכנס לרובוט. מה שיוצא ביד, ייצא גם במכה."}],
   lesson:"בכל קצה חוט ברובוט יש מחבר שמכווצים, לא מלפפים ולא מלחימים: SB50 לסוללה, נעל עם עין לברגים, פרול ל־PDH, ו־Powerpole לחיבורים שמנתקים בפיט. וכל כיווץ עובר מבחן משיכה."});
 
 /* routing: good or needs fixing */
@@ -2247,14 +2278,203 @@ const DS=(comm,code,joy,extra)=>`<svg viewBox="0 0 400 170" aria-hidden="true"><
 const MOD_EFAULT=makeQuiz("efault",{title:"בלש התקלות",pass:5,
   goal:"שש תקלות אמיתיות מהפיט. לכל אחת: מה הסיבה הכי סבירה, לפי מה שרואים. בודקים מהפשוט למסובך.",
   items:[
-    {art:DS(false,false,true),q:"כל הנוריות אדומות חוץ מג׳ויסטיקים. מה בודקים קודם?",o:["החיבור לרובוט: הרדיו דולק? כבל ה־Ethernet מחובר? הרובוט בכלל דלוק?","הקוד","מנוע אחד"],a:0,w:"בלי Communications אי אפשר לדעת שום דבר על הקוד. קודם מתח לרדיו וחיבור, אחר כך כל השאר."},
-    {art:DS(true,false,true),q:"Communications ירוק, Robot Code אדום.",o:["הקוד לא רץ על ה־roboRIO: לא הועלה, או קרס בעלייה","הרדיו מנותק","הסוללה ריקה"],a:0,w:"יש חיבור, אבל אין קוד. מעלים קוד מחדש (deploy) ומסתכלים בלוג למה הוא קרס."},
-    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: ID 3 not found</text>`),q:"הכול ירוק, אבל מנוע אחד לא זז, והלוג אומר שלא מוצאים את ID 3.",o:["בודקים את החיבור של המנוע הזה ל־CAN ואת ה־ID שלו","מחליפים סוללה","מעלים קוד מחדש"],a:0,w:"מנוע אחד שחסר ב־CAN: מחבר CAN רופף, או ID לא נכון בבקר. שם מתחילים."},
-    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: IDs 4,5,6 missing</text>`),q:"שלושה מנועים שיושבים בסוף שרשרת ה־CAN נעלמו ביחד.",o:["הניתוק בשרשרת לפני המנוע הראשון שחסר","שלושתם התקלקלו באותו רגע","הקוד"],a:0,w:"כשכמה התקנים ברצף נעלמים, השרשרת נקטעה בנקודה אחת. מחפשים את המחבר בין האחרון שעובד לראשון שלא."},
-    {art:DS(true,true,true,`<path d="M230 120 l16 -40 l16 30 l16 -50 l16 60" stroke="#F2B01E" stroke-width="2" fill="none"/><text x="230" y="140" style="font-size:11px;fill:#F2B01E;font-family:var(--f-mono)">voltage dips</text>`),q:"בדחיפה הרובוט מגמגם, ובגרף המתח רואים צניחות חדות.",o:["בראון־אאוט: סוללה חלשה או בלי הגבלת זרם","שרשרת CAN קטועה","הג׳ויסטיק רופף"],a:0,w:"זה בדיוק מה שראינו במשימת הסוללה. בודקים סוללה ומוסיפים הגבלת זרם."},
-    {art:`<svg viewBox="0 0 400 170" aria-hidden="true"><rect x="160" y="40" width="80" height="80" rx="12" fill="#F2A23B"><animate attributeName="opacity" values="1;.25;1" dur="0.8s" repeatCount="indefinite"/></rect><text x="200" y="146" text-anchor="middle" style="font-size:12px;fill:#5A6B7F">נורית RSL מהבהבת</text></svg>`,q:"נורית ה־<bdi>RSL - Robot Status Light</bdi> מהבהבת. מה זה אומר?",o:["הרובוט מופעל (enabled), זהירות מתקרבים","הרובוט כבוי","יש קצר"],a:0,w:"RSL דולקת קבוע כשהרובוט דלוק ולא מופעל, ומהבהבת כשהוא מופעל. אם היא מהבהבת, לא מכניסים ידיים."}],
+    {art:DS(false,false,true),q:"כל הנוריות אדומות חוץ מג׳ויסטיקים. מה בודקים קודם?",o:["החיבור: הרובוט דלוק, הרדיו דולק, הכבל מחובר", "הקוד: מעלים אותו שוב מהמחשב אל הרובוט", "מנוע: מחליפים את המנוע שהתחמם במקצה", "ג׳ויסטיק: מחברים אותו שוב למחשב הנהג"],a:0,w:"בלי Communications אי אפשר לדעת שום דבר על הקוד. קודם מתח לרדיו וחיבור, אחר כך כל השאר."},
+    {art:DS(true,false,true),q:"Communications ירוק, Robot Code אדום.",o:["הקוד לא רץ: לא הועלה, או קרס כשעלה", "הרדיו מנותק, ולכן אין חיבור לרובוט", "הסוללה ריקה ולא מספיקה למנועים", "הג׳ויסטיק לא מחובר למחשב של הנהג"],a:0,w:"יש חיבור, אבל אין קוד. מעלים קוד מחדש (deploy) ומסתכלים בלוג למה הוא קרס."},
+    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: ID 3 not found</text>`),q:"הכול ירוק, אבל מנוע אחד לא זז, והלוג אומר שלא מוצאים את ID 3.",o:["בודקים את כבל CAN של המנוע ואת מספר ID שלו", "מחליפים סוללה, כי המתח נמוך מדי למנוע", "מעלים קוד מחדש, כי הקוד כנראה ישן מדי", "מחליפים את בקר roboRIO, כי הוא לא מזהה"],a:0,w:"מנוע אחד שחסר ברשת CAN: מחבר רופף בשרשרת, או מספר ID לא נכון בבקר. שם מתחילים, לפני שמחליפים חלקים."},
+    {art:DS(true,true,true,`<text x="230" y="72" style="font-size:12px;fill:#F2B01E;font-family:var(--f-mono)">CAN: IDs 4,5,6 missing</text>`),q:"שלושה מנועים שיושבים בסוף שרשרת ה־CAN נעלמו ביחד.",o:["ניתוק בשרשרת, לפני המנוע הראשון שחסר", "שלושת המנועים התקלקלו באותו הרגע", "באג בקוד שמוחק מנועים מהרשימה", "הסוללה חלשה מכדי להפעיל שלושה מנועים"],a:0,w:"כשכמה התקנים ברצף נעלמים, השרשרת נקטעה בנקודה אחת. מחפשים את המחבר בין האחרון שעובד לראשון שלא."},
+    {art:DS(true,true,true,`<path d="M230 120 l16 -40 l16 30 l16 -50 l16 60" stroke="#F2B01E" stroke-width="2" fill="none"/><text x="230" y="140" style="font-size:11px;fill:#F2B01E;font-family:var(--f-mono)">voltage dips</text>`),q:"בדחיפה הרובוט מגמגם, ובגרף המתח רואים צניחות חדות.",o:["בראון־אאוט: סוללה חלשה או בלי הגבלת זרם", "שרשרת CAN שנקטעת ומתחברת בכל דחיפה", "ג׳ויסטיק רופף ששולח פקודות לא יציבות", "קוד שרץ לאט מדי ולא מעדכן את המנועים"],a:0,w:"זה בדיוק מה שראינו במשימת הסוללה. בודקים סוללה ומוסיפים הגבלת זרם."},
+    {art:`<svg viewBox="0 0 400 170" aria-hidden="true"><rect x="160" y="40" width="80" height="80" rx="12" fill="#F2A23B"><animate attributeName="opacity" values="1;.25;1" dur="0.8s" repeatCount="indefinite"/></rect><text x="200" y="146" text-anchor="middle" style="font-size:12px;fill:#5A6B7F">נורית RSL מהבהבת</text></svg>`,q:"נורית ה־<bdi>RSL - Robot Status Light</bdi> מהבהבת. מה זה אומר?",o:["הרובוט מופעל (enabled), לא מתקרבים", "הרובוט כבוי, ואפשר לעבוד עליו בבטחה", "יש קצר חשמלי, וצריך לנתק את הסוללה", "הקוד קרס, וצריך להעלות אותו מחדש"],a:0,w:"RSL דולקת קבוע כשהרובוט דלוק ולא מופעל, ומהבהבת כשהוא מופעל. אם היא מהבהבת, לא מכניסים ידיים."}],
   lesson:"בלש טוב בודק מהפשוט למסובך: חשמל, חיבור, קוד, ואז התקן אחד. וכשכמה דברים נופלים ביחד, מחפשים את הדבר האחד שמשותף להם."});
 Object.assign(MODS,{ecrimp:MOD_ECRIMP,eroute:MOD_EROUTE,efault:MOD_EFAULT});
+
+/* ================= electrical course: levels, a test per level, presentation slot per lesson =================
+   Level 1 basics -> test elt1 · Level 2 systems -> test elt2 · Level 3 competition -> final license (mentor approves).
+   Every lesson: presentation (PRES[id], placeholder until Guy adds it) -> concept page (LEARN) -> task.
+   Answer options are written to similar length and shuffled every time. */
+const ELV={1:{name:"שלב 1 · יסודות",desc:"מסלול החשמל, פיוזים, עובי חוט וקרימפ"},2:{name:"שלב 2 · מערכות",desc:"CAN, חיישנים, תקציב חשמל וניתוב"},3:{name:"שלב 3 · תחרות",desc:"ביקורת, סוללות, תקלות ומבחן הרישיון"}};
+const COURSE_LV={elec:ELV};
+const _ep=id=>PATHS.elec.find(m=>m.id===id)||{id,play:true};
+PATHS.elec=[
+  Object.assign(_ep("m1"),{lv:1}),Object.assign(_ep("m2"),{lv:1}),Object.assign(_ep("m3"),{lv:1}),Object.assign(_ep("ecrimp"),{lv:1}),
+  {id:"elt1",play:true,lv:1,test:true,title:"מבחן שלב 1",short:"עשר שאלות על יסודות החשמל. צריך 8 כדי לפתוח את שלב 2"},
+  Object.assign(_ep("can"),{lv:2}),
+  {id:"esens",play:true,lv:2,title:"חיישנים",short:"מתג גבול, אנקודר וחיישנים על CAN"},
+  {id:"epower",play:true,lv:2,title:"תקציב חשמל",short:"חוק אוהם, הספק, וכמה המתח צונח בדחיפה"},
+  Object.assign(_ep("eroute"),{lv:2}),
+  {id:"elt2",play:true,lv:2,test:true,title:"מבחן שלב 2",short:"עשר שאלות על מערכות. צריך 8 כדי לפתוח את שלב 3"},
+  Object.assign(_ep("insp"),{lv:3}),Object.assign(_ep("batt"),{lv:3}),
+  {id:"ecare",play:true,lv:3,title:"טיפול בסוללות",short:"טעינה, בדיקה, אחסון ומתי מוציאים סוללה משימוש"},
+  Object.assign(_ep("efault"),{lv:3}),
+  Object.assign(_ep("lic"),{lv:3,test:true,title:"מבחן רישיון חשמל",short:"12 שאלות מכל הקורס. צריך 9, ואז משימה מעשית שמנטור מאשר"})
+];
+
+/* ---------- presentations: paste a link per lesson (Google Slides "publish to web" link, a PDF, or a page on the site) ---------- */
+const PRES={m1:"",m2:"",m3:"",ecrimp:"",can:"",esens:"",epower:"",eroute:"",insp:"",batt:"",ecare:"",efault:""};
+const hasDeck=id=>Object.prototype.hasOwnProperty.call(PRES,id);
+function presUrl(u){ // Google Slides links become embeds
+  const m=/docs\.google\.com\/presentation\/d\/([^/]+)/.exec(u);return m?`https://docs.google.com/presentation/d/${m[1]}/embed?start=false&loop=false`:u}
+function stepsBar(k){return `<ol class="steps3" aria-label="שלבי השיעור">${["מצגת","הסבר","משימה"].map((s,i)=>{const in_=`<span class="mono">${i<k?"✓":i+1}</span>${s}`;
+  return `<li class="${i<k?"done":i===k?"now":""}" ${i===k?'aria-current="step"':""}>${i<k?`<button type="button" data-step="${i}" title="לחזור לשלב: ${s}">${in_}</button>`:in_}</li>`}).join("")}</ol>`}
+function deckView(){
+  const m=MISSIONS.find(x=>x.id===G.id)||{},title=(MODS[G.id]||LEVELS[G.id]||m).title||"",u=PRES[G.id];
+  return `<section class="gamehead"><div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 280px">
+    <button class="btn ghost small" data-go="world" style="align-self:flex-start">→ שביל המשימות</button>
+    <span class="eyebrow">${WN().name}${m.lv&&COURSE_LV[W]?" · "+COURSE_LV[W][m.lv].name:""}</span><h2>${title}: מצגת</h2></div></section>
+    ${stepsBar(0)}
+    ${u?`<div class="deckbox"><iframe src="${esc(presUrl(u))}" title="מצגת: ${esc(title)}" allowfullscreen loading="lazy"></iframe></div>
+      <p class="note" style="margin:0"><a href="${esc(u)}" target="_blank" rel="noopener">לפתוח את המצגת במסך מלא</a></p>`
+    :`<div class="card deckempty"><svg viewBox="0 0 64 48" width="72" height="54" aria-hidden="true"><rect x="4" y="4" width="56" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 38v8M22 46h20" stroke="currentColor" stroke-width="3"/><path d="M16 28l8-8 6 6 10-12 8 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+      <h3>המצגת לשיעור הזה תעלה בקרוב</h3><p class="muted" style="margin:0">המנטור יוסיף כאן מצגת על הנושא. בינתיים אפשר להמשיך להסבר הקצר ולמשימה.</p></div>`}
+    <div class="row"><button class="btn" id="decked">להסבר ←</button></div>`;
+}
+
+/* ---------- tests: n questions drawn from a bank, pass mark, optional practical part (license) ---------- */
+function makeTest(id,o){const T={id,title:o.title,goal:o.goal,
+  init(){G.qs=shuffle(o.Q.map((_,i)=>i)).slice(0,o.n);G.perm=o.Q.map(q=>shuffle(q.o.map((_,i)=>i)));G.i=0;G.pick=null;G.checked=false;G.score=0;G.done=false;G.wrong=[]},
+  view(){
+    const n=o.n;
+    if(G.done){
+      const pass=G.score>=o.pass;
+      const rev=G.wrong.length?`<details class="card"><summary><b>השאלות שטעיתם בהן (${G.wrong.length})</b></summary><ul class="wronglist">${G.wrong.map(k=>{const q=o.Q[k];return `<li><b>${q.q}</b><br><span class="note">${q.w}</span></li>`}).join("")}</ul></details>`:"";
+      return headHtml(T,"")+(pass?`<div class="win"><h3>${o.practical?"עברת את החלק הממוחשב":"עברת את המבחן"}</h3>${stars(G.earned)}
+        <p style="margin:0"><b class="mono">${G.score}/${n}</b> · קיבלת <b class="mono">+${G.gain} XP</b>. ${o.practical?"עכשיו החלק המעשי בסדנה, מול מנטור:":o.next||""}</p>
+        ${o.practical?`<ul style="margin:0;padding-inline-start:20px">${o.practical.map(x=>`<li>${x}</li>`).join("")}</ul><p class="note" style="margin:0">המנטור מאשר את הרישיון בתצוגת המנטור.</p>`:""}
+        <div class="row"><button class="btn" data-go="world">לשביל המשימות</button></div></div>${rev}`
+      :`<div class="result"><div class="err"><span class="ic">!</span><p><b class="mono">${G.score}/${n}</b>. צריך ${o.pass} כדי לעבור. עברו על ההסברים של השאלות שטעיתם בהן ונסו שוב. השאלות והסדר מתחלפים.</p></div>
+        <div class="row"><button class="btn" data-play="${id}">מבחן חדש</button><button class="btn ghost" data-go="world">לשביל המשימות</button></div></div>${rev}`);
+    }
+    const k=G.qs[G.i],q=o.Q[k];
+    return headHtml(T,"")+`<div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="tprog" aria-hidden="true"><i style="width:${G.i/n*100}%"></i></div>
+      <span class="qcount">שאלה ${G.i+1} מתוך ${n} · צריך ${o.pass} נכונות · נכונות עד עכשיו: ${G.score}</span>${q.art?`<div class="art">${q.art}</div>`:""}<h3 style="font-size:19px">${q.q}</h3>
+      <div class="opts">${G.perm[k].map(i=>`<button class="opt ${G.checked?(i===q.a?"ok":i===G.pick?"no":""):""}" data-o="${i}" aria-pressed="${G.pick===i}" ${G.checked?"disabled":""}><b>${q.o[i]}</b></button>`).join("")}</div>
+      ${G.checked?`<p class="why">${G.pick===q.a?"<b>נכון.</b> ":"<b>לא בדיוק.</b> "}${q.w}</p>`:""}
+      <div class="row">${G.checked?`<button class="btn" id="next">${G.i<n-1?"לשאלה הבאה":"לתוצאה"}</button>`:`<button class="btn" id="chk" ${G.pick===null?"disabled":""}>בדוק</button>`}</div></div>`;
+  },
+  bind(){
+    app.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(G.checked)return;G.pick=+b.dataset.o;render()});
+    on("chk",()=>{G.checked=true;const k=G.qs[G.i];if(G.pick===o.Q[k].a)G.score++;else G.wrong.push(k);render()});
+    on("next",()=>{if(G.i<o.n-1){G.i++;G.pick=null;G.checked=false;render();window.scrollTo(0,0);return}
+      G.done=true;G.attempts=1;
+      if(G.score>=o.pass){const st=G.score===o.n?3:G.score>=o.n-1?2:1;award(st,false);if(o.practical){S.m[id].approved=false;save()}}else failAttempt();
+      render();window.scrollTo(0,0)});
+  }};
+return T}
+
+/* ---------- level 1 test: basics ---------- */
+const MOD_ELT1=makeTest("elt1",{title:"מבחן שלב 1: יסודות",n:10,pass:8,next:"שלב 2 נפתח: CAN, חיישנים ותקציב חשמל.",
+  goal:"עשר שאלות מתוך מאגר. כל שאלה היא מצב אמיתי מהסדנה. צריך 8 נכונות כדי לפתוח את שלב 2.",
+  Q:[
+    {q:"ערוץ 40A ב־PDH מזין מנוע דרך חוט 14 AWG. מה הבעיה?",o:["החוט דק מדי, ויישרף לפני שהפיוז יקפוץ","הפיוז קטן מדי, והמנוע לא יקבל מספיק זרם","אין בעיה, כל עוד המנוע מושך פחות מ־30A","צריך חוט 18 AWG, שמתאים לפיוז של 40A"],a:0,w:"פיוז 40A דורש לפחות 12 AWG. 14 AWG דק מדי: בקצר החוט מתחמם ונשרף לפני שהפיוז מספיק לקפוץ."},
+    {q:"באיזה סדר הזרם עובר מהפלוס של הסוללה?",o:["סוללה, מפסק ראשי, PDH, ומשם להתקנים","סוללה, PDH, מפסק ראשי, ומשם להתקנים","סוללה, roboRIO, PDH, ומשם להתקנים","סוללה, מפסק ראשי, roboRIO, ומשם ל־PDH"],a:0,w:"המפסק הראשי יושב על הפלוס בין הסוללה ל־PDH, וה־PDH מחלק לכל ההתקנים. ה־roboRIO הוא עוד צרכן של ה־PDH."},
+    {q:"חבר צוות חיבר ערוץ 20A עם חוט 12 AWG. מה נכון?",o:["תקין: חוט עבה מהנדרש מותר, רק כבד יותר","לא תקין: חוט עבה מדי מונע מהפיוז לקפוץ","לא תקין: כל ערוץ חייב חוט בדיוק לפי הטבלה","תקין רק אם מחליפים את הפיוז לפיוז של 40A"],a:0,w:"הטבלה במניואל קובעת עובי מינימלי. חוט עבה יותר תמיד מותר. הוא רק כבד ופחות גמיש."},
+    {q:"למה המפסק הראשי חייב להיות במקום נגיש ברובוט?",o:["כי הוא מתג הכיבוי שאנשי המגרש לוחצים עליו","כי צריך להחליף אותו אחרי כל מקצה בתחרות","כי הוא מתחמם מאוד ודורש זרימת אוויר טובה","כי ממנו קוראים את מתח הסוללה בזמן הפיט"],a:0,w:"המפסק הראשי הוא הדרך לכבות את כל הרובוט בבת אחת. שופטים ואנשי מגרש צריכים להגיע אליו מהר."},
+    {q:"מה נכון לגבי חוט 6 AWG לעומת חוט 18 AWG?",o:["עבה יותר, מוליך יותר זרם, ומשמש לנתיב הראשי","דק יותר, גמיש יותר, ומשמש בעיקר לחיישנים","עבה יותר, אבל מוליך פחות זרם בגלל ההתנגדות","באותו עובי, רק עם שכבת בידוד חזקה יותר"],a:0,w:"ב־AWG מספר קטן הוא חוט עבה. 6 AWG מוביל את כל זרם הרובוט בנתיב הראשי."},
+    {q:"כיווצתם פרול על חוט 12 AWG, והוא יוצא בקלות במשיכה. מה הסיבה הכי סבירה?",o:["פרול בגודל לא נכון, או כיווץ על הבידוד","החוט עבה מדי בשביל ערוץ רגיל ב־PDH","המהדק ב־PDH לא הודק מספיק חזק","פרולים לא אמורים להחזיק במשיכה חזקה"],a:0,w:"הפרול נבחר לפי עובי החוט, והכיווץ חייב להיות על הנחושת. אחרת הוא יוצא ביד, וייצא גם במכה."},
+    {q:"איזה מחבר מתאים לחוט 6 AWG שמגיע לבורג במפסק הראשי?",o:["נעל עם עין, מכווצת ומוברגת עם דסקית","פרול גדול שנכנס מתחת לראש הבורג","נחושת חשופה שמלופפת סביב הבורג","Powerpole שמחובר ישירות לבורג"],a:0,w:"לבורג מחברים נעל עם עין (ring lug). נחושת מלופפת או פרול מתחת לבורג משתחררים ומתחממים."},
+    {q:"למה לא מלחימים את קצוות החוטים ברובוט?",o:["הבדיל מקשיח את החוט, והוא נסדק ברעידות","הלחמה לא מוליכה זרם גבוה כמו נחושת","הלחמה אסורה במניואל בכל מקום ברובוט","הלחמה מתחממת ומשחררת את הבידוד"],a:0,w:"החלק המולחם קשיח, וממש אחריו החוט מתכופף ונסדק מרעידות. מכווצים מחבר במקום."},
+    {q:"מה הסימון הנכון לזוג חוטים מה־PDH למנוע?",o:["אדום לפלוס ושחור למינוס, באותו עובי","אדום לפלוס ושחור למינוס, השחור דק יותר","שחור לפלוס ואדום למינוס, באותו עובי","כל צבע מותר, כל עוד מסמנים בטוש"],a:0,w:"אדום הוא פלוס ושחור הוא מינוס, ושניהם באותו עובי. דרכם עובר אותו זרם."},
+    {q:"פיוז בערוץ של מנוע האינטייק קופץ שוב ושוב. מה הצעד הראשון?",o:["לבדוק אם המנגנון נתקע, או שיש קצר בחוט","להחליף לפיוז גדול יותר, כדי שלא יקפוץ","להחליף את החוט לחוט דק וגמיש יותר","להעביר את המנוע לערוץ אחר ב־PDH"],a:0,w:"פיוז שקופץ מספר שיש בעיה: מנגנון תקוע שמושך הרבה זרם, או קצר. פיוז גדול יותר רק מסתיר אותה עד שמשהו נשרף."},
+    {q:"מה חשוב לבדוק במחבר SB50 של הסוללה?",o:["שהמגעים מכווצים טוב ונעולים בתוך הבית","שהמחבר עטוף בסרט כדי שלא ייפתח במכה","שהחוטים בו דקים מאלה של הנתיב הראשי","שהוא מחובר בבורג ולא בלחיצה רגילה"],a:0,w:"כל זרם הרובוט עובר ב־SB50. מגע רופף מתחמם וגורם לנפילות מתח. בודקים כיווץ ושהמגעים ננעלו."},
+    {q:"מה התפקיד של ה־PDH ברובוט?",o:["לחלק את הזרם לערוצים, כל ערוץ עם פיוז","להמיר את המתח מ־12V ל־5V בשביל הבקרים","לנהל את התקשורת בין המנועים לבין הקוד","לטעון את הסוללה כשהרובוט דלוק בפיט"],a:0,w:"ה־PDH מחלק את הזרם מהנתיב הראשי לערוצים, ובכל ערוץ פיוז שמגן על החוט שלו."},
+    {q:"רואים 5 מ״מ נחושת חשופה בין הבידוד לפרול. מה עושים?",o:["חותכים, מפשיטים באורך הנכון ומכווצים מחדש","עוטפים בשלוש שכבות של סרט בידוד וממשיכים","מכווצים פרול שני מעל הראשון כדי לכסות","משאירים, כי הנחושת נכנסת ממילא ל־PDH"],a:0,w:"נחושת חשופה היא קצר שמחכה לקרות. מתקנים את החיבור עצמו: מפשיטים בדיוק באורך של הפרול."},
+    {q:"ערוץ 30A ב־PDH. מה החוט הכי דק שמותר לחבר?",o:["14 AWG","16 AWG","18 AWG","20 AWG"],a:0,w:"לפי הטבלה במניואל: 40A דורש 12 AWG, 30A דורש 14 AWG, ו־20A דורש 18 AWG."}
+  ]});
+
+/* ---------- level 2 test: systems ---------- */
+const MOD_ELT2=makeTest("elt2",{title:"מבחן שלב 2: מערכות",n:10,pass:8,next:"שלב 3 נפתח: ביקורת, סוללות ומבחן הרישיון.",
+  goal:"עשר שאלות על CAN, חיישנים, תקציב חשמל וניתוב. יש שאלות עם חישוב קצר. צריך 8 נכונות כדי לפתוח את שלב 3.",
+  Q:[
+    {q:"בשרשרת CAN יש 8 התקנים. איפה שמים את הנגד של 120Ω?",o:["בהתקן האחרון, בקצה הרחוק מה־roboRIO","בהתקן הראשון, הכי קרוב ל־roboRIO","בכל התקן, כדי שכל אחד יקבל אות נקי","באמצע השרשרת, כדי לאזן את האות"],a:0,w:"ה־roboRIO הוא קצה אחד ויש בו נגד מובנה. בקצה השני שמים 120Ω (או מפעילים את הנגד ב־PDH אם הוא האחרון)."},
+    {q:"שלושה מנועים בסוף שרשרת CAN נעלמו ביחד. איפה מחפשים?",o:["במחבר שבין האחרון שעובד לראשון שנעלם", "בבקר של המנוע האחרון בסוף השרשרת", "בקוד, כי שלושתם נעלמו באותו הרגע", "בפיוזים של שלושת המנועים בלוח החשמל"],a:0,w:"כמה התקנים ברצף שנעלמים יחד: השרשרת נקטעה בנקודה אחת, בין האחרון שעובד לראשון שלא."},
+    {q:"לפי המוסכמה של הקבוצה (10 מספרים לכל מערכת), איזה ID מקבל המנוע השני של האינטייק?",o:["11","2","21","12"],a:0,w:"הנעה 0 עד 9, אינטייק 10 עד 19, זרוע 20 עד 29. המנוע הראשון של האינטייק הוא 10, והשני 11."},
+    {q:"במחבר CAN אחד חיברו בטעות צהוב לירוק. מה יקרה?",o:["שגיאות בכל הרשת, כי האות אחריו הפוך", "רק ההתקן שליד המחבר יפסיק לעבוד", "שום דבר, רשת CAN מזהה כיוון לבד", "כל המנועים יסתובבו בכיוון ההפוך"],a:0,w:"CAN High ו־CAN Low הם זוג. היפוך בנקודה אחת שובר את האות לכל הרשת, ומופיעות שגיאות תקשורת בכל ההתקנים."},
+    {q:"לאן מחברים מתג גבול (limit switch) פשוט?",o:["לפין האות ולאדמה של שקע DIO", "לערוץ של 20A בלוח, פלוס ומינוס", "לשרשרת CAN, בין שני מנועים", "לשקע PWM, דרך בקר של מנוע"],a:0,w:"מתג גבול הוא חיישן דיגיטלי: הוא סוגר או פותח מעגל. מחברים אותו לאות ולאדמה בשקע DIO."},
+    {q:"מתג גבול מסוג normally open מחובר ל־DIO, שיש בו pull-up פנימי. מה הקוד קורא כשלא לוחצים?",o:["true, כי הנגד מושך את האות למעלה", "false, כי המתג פתוח ואין בו זרם", "מספר בין אפס לחמש, לפי הלחיצה", "שום דבר, עד הלחיצה הראשונה"],a:0,w:"בלי לחיצה המעגל פתוח, וה־pull-up מחזיק את הקו ב־true. לחיצה מחברת לאדמה, והקוד קורא false."},
+    {q:"נוסעים קדימה, והמרחק מהאנקודר של הגלגל יורד. מה הפתרון הכי נקי?",o:["להפוך את כיוון האנקודר בהגדרות בקוד","להחליף את סדר חוטי הכוח של המנוע","להוסיף מינוס בכל מקום שקורא אותו","לסובב את האנקודר פיזית על הציר"],a:0,w:"מגדירים פעם אחת שהאנקודר הפוך (inverted). מינוסים מפוזרים בקוד מובילים לבאגים."},
+    {q:"מנוע מושך 40A, ולסוללה התנגדות פנימית של 0.02Ω. בכמה צונח המתח?",o:["0.8V","2.0V","0.5V","8.0V"],a:0,w:"חוק אוהם: V = I × R = 40 × 0.02 = 0.8V."},
+    {q:"בדחיפה ארבעה מנועי הנעה מושכים 60A כל אחד, ועוד 20A לשאר. הסוללה במנוחה 12.6V עם 0.015Ω. מה המתח בערך?",o:["8.7V","11.7V","6.3V","12.2V"],a:0,w:"זרם כולל 4 × 60 + 20 = 260A. נפילת מתח 260 × 0.015 = 3.9V, ולכן 12.6 − 3.9 = 8.7V."},
+    {q:"למה מגבילים זרם במנועי הנעה, גם כשהפיוזים מחזיקים?",o:["כדי שהמתח לא יצנח עד בראון־אאוט בדחיפה","כדי שהמנועים יגיעו למהירות גבוהה יותר","כי הפיוזים לא עובדים בלי הגבלה בקוד","כי המניואל מחייב הגבלה של 20A לכל מנוע"],a:0,w:"כל המנועים יחד יכולים למשוך מספיק זרם כדי להוריד את המתח מתחת לסף הבראון־אאוט. הגבלת זרם שומרת על המתח."},
+    {q:"מנוע מקבל 12V ומושך 30A. מה ההספק?",o:["360W","42W","2.5W","400W"],a:0,w:"הספק הוא מתח כפול זרם: P = V × I = 12 × 30 = 360W."},
+    {q:"חוט עובר דרך הציר של זרוע מסתובבת. מה צריך לעשות?",o:["להשאיר לולאת שירות רפויה שמאפשרת תנועה","למתוח את החוט ולקשור אותו משני צדי הציר","להחליף לחוט דק יותר כדי שיהיה גמיש","לשים מחבר Powerpole בדיוק במרכז הציר"],a:0,w:"לולאת שירות נותנת לחוט מספיק אורך כשהזרוע מסתובבת. חוט מתוח ייקרע או יקרע את המחבר."},
+    {q:"כבל CAN עובר צמוד לכבל מתח של מנוע. מה נכון?",o:["תקין, כי זוג שזור עמיד בפני הפרעות","אסור, צריך מרחק של 30 ס״מ לפחות","תקין רק אם מוסיפים טבעת פריט","אסור, CAN חייב לעבור בצינור מתכת"],a:0,w:"CAN הוא זוג שזור, ולכן הוא עמיד להפרעות. חשוב שהוא קשור ומוגן, לא שהוא רחוק מכבלי מתח."},
+    {q:"למה הרדיו של הרובוט מקבל מתח ממקור מיוצב ונפרד?",o:["כדי שלא ייכבה כשהמתח צונח בבראון־אאוט","כי הרדיו צריך 24V שרק ה־PDH נותן","כי הרדיו מושך יותר זרם מכל המנועים","כי המניואל אוסר לחבר את הרדיו ל־PDH"],a:0,w:"אם הרדיו נכבה בצניחת מתח, הרובוט מאבד תקשורת לכמה שניות עד שהרדיו עולה. מקור מיוצב שומר עליו דלוק."}
+  ]});
+
+/* ---------- final license: harder, 12 from 18, pass 9 ---------- */
+const MOD_ELIC=makeTest("lic",{title:"מבחן רישיון חשמל",n:12,pass:9,
+  practical:["לכווץ נעל לחוט 6 AWG ולעבור מבחן משיכה","לחווט ערוץ ב־PDH עם הפיוז והחוט הנכונים, ולהסביר למה","לבדוק סוללה בבודק ולהחליט אם היא עולה למקצה"],
+  goal:"12 שאלות מכל הקורס, ברמת תחרות. צריך 9 נכונות כדי לעבור לחלק המעשי בסדנה.",
+  Q:[
+    {q:"בביקורת מוצאים חוט 14 AWG על ערוץ 40A, וגם נגד 120Ω חסר בסוף ה־CAN. מה מתקנים?",o:["מחליפים ל־12 AWG ומוסיפים נגד בקצה השרשרת","מחליפים לפיוז 30A ומשאירים את השרשרת בלי נגד","מוסיפים נגד ליד ה־roboRIO ומשאירים את החוט","שום דבר, כי שני הדברים עוברים את הביקורת"],a:0,w:"החוט דק מדי לפיוז 40A, והשרשרת צריכה נגד בקצה הרחוק. ליד ה־roboRIO כבר יש נגד מובנה."},
+    {q:"לפני מקצה, בודק הסוללה מראה 12.4V במנוחה ו־0.025Ω. מה עושים?",o:["מחליפים לסוללה עם התנגדות פנימית נמוכה יותר","עולים, כי 12.4V במנוחה זה מתח מצוין למקצה","מעלים את הגבלת הזרם כדי לפצות על הסוללה","מחברים שתי סוללות במקביל לרובוט"],a:0,w:"מתח במנוחה לא מספר הכול. התנגדות של 0.025Ω גבוהה, והמתח יצנח חזק בדחיפה. סוללה טובה נמוכה בהרבה."},
+    {q:"באמצע מקצה הרובוט מאבד תקשורת לשנייה וחוזר, תמיד אחרי התנגשות. מה הכי סביר?",o:["מחבר רופף בכבל המתח או הרשת של הרדיו", "באג בקוד שקורס רק כשיש התנגשות", "פיוז של מנוע שקופץ ומתאפס מעצמו", "הסוללה מתרוקנת בגלל המכה של ההתנגשות"],a:0,w:"ניתוק קצר שקשור למכה הוא כמעט תמיד חיבור פיזי רופף, בדרך כלל במתח או בכבל של הרדיו."},
+    {q:"אחרי שהעלו קוד חדש: Communications ירוק, Robot Code אדום. מה הצעד הראשון?",o:["לקרוא את הלוג ולמצוא למה הקוד קרס", "להחליף את כבל הרשת שמחובר לרדיו", "להחליף סוללה ולנסות שוב בעוד דקה", "לבדוק את כל הפיוזים בלוח אחד אחד"],a:0,w:"יש תקשורת, אבל הקוד לא רץ. הלוג אומר בדיוק באיזו שורה הוא קרס."},
+    {q:"נורית ה־RSL מהבהבת. מה המשמעות?",o:["הרובוט מופעל ועלול לזוז בכל רגע","הרובוט דלוק אבל עוד לא מופעל","יש תקלת CAN שצריך לבדוק בלוג","הסוללה חלשה וצריך להחליף אותה"],a:0,w:"RSL דולקת קבוע כשהרובוט דלוק ולא מופעל, ומהבהבת כשהוא מופעל. לא מכניסים ידיים."},
+    {q:"בדחיפה המתח צונח ל־7V והמנועים מגמגמים. איזה צירוף יעזור הכי הרבה?",o:["הגבלת זרם אספקה, וסוללה טעונה עם התנגדות נמוכה","פיוזים גדולים יותר, וחוטים דקים וקלים יותר","יותר מנועים בהנעה, ופחות הגבלת זרם בקוד","קבל גדול על ה־PDH, בלי לשנות שום דבר בקוד"],a:0,w:"פחות זרם ופחות התנגדות פנימית = פחות צניחת מתח. פיוזים וחוטים לא משנים את הצניחה."},
+    {q:"רק מנוע אחד חסר ב־CAN, וכל ההתקנים שאחריו בשרשרת עובדים. מה הכי סביר?",o:["ID כפול או שגוי בבקר של המנוע הזה","השרשרת נקטעה בדיוק לפני המנוע הזה","נגד הטרמינציה חסר בקצה של השרשרת","ה־roboRIO לא הצליח להעלות את הקוד"],a:0,w:"אם ההתקנים שאחריו עובדים, השרשרת שלמה. הבעיה בהתקן עצמו: ID כפול, ID לא נכון, או בקר תקול."},
+    {q:"זוג חוטים עובר דרך חור בפח בלי גרומט. למה זה כשל ביקורת?",o:["קצה הפח חותך את הבידוד ברעידות ויוצר קצר","הפח מפריע לאות ה־CAN שעובר בקרבת מקום","החוט מתחמם יותר כשהוא נוגע במתכת","אסור שחוט יעבור דרך השלדה בכלל"],a:0,w:"קצה פח חד כמו סכין. ברעידות הוא חותך את הבידוד, והחוט מתקצר לשלדה. שמים גרומט או מגן קצה."},
+    {q:"כיווצתם נעל על חוט 6 AWG. מה מאשר שהיא מוכנה?",o:["מבחן משיכה חזק, ואין נחושת חשופה מאחור","שהנעל נראית שטוחה ומבריקה אחרי הכיווץ","שהמולטימטר מראה רציפות בין שני הקצוות","שהנעל לא מתחממת כשמחברים את הסוללה"],a:0,w:"רציפות יש גם בכיווץ גרוע. רק מבחן משיכה מראה שהכיווץ מחזיק, ובלי נחושת חשופה אין סכנת קצר."},
+    {q:"בדחיפה הרובוט מושך 300A מסוללה של 0.012Ω, שמראה 12.6V במנוחה. מה המתח?",o:["9.0V","12.2V","3.6V","7.2V"],a:0,w:"נפילת מתח 300 × 0.012 = 3.6V, ולכן 12.6 − 3.6 = 9.0V."},
+    {q:"מה קורה כשה־roboRIO נכנס לבראון־אאוט (בערך 6.8V)?",o:["היציאות למנועים נכבות, והמחשב והרדיו ממשיכים","כל הרובוט נכבה ומתחיל מחדש אחרי דקה","רק מנועי ההנעה נעצרים, וכל השאר ממשיכים","המפסק הראשי קופץ ומנתק את הסוללה"],a:0,w:"ה־roboRIO מכבה את היציאות כדי לשמור על עצמו ועל הרדיו, ומחזיר אותן כשהמתח עולה."},
+    {q:"מצאתם שני מנועים בזרוע עם ID 21. איך מתקנים לפי המוסכמה?",o:["אחד נשאר 21, והשני מקבל 22 בתוך טווח הזרוע","שניהם עוברים ל־1 ו־2 כדי שיהיה פשוט יותר","אחד מקבל 31 כדי להפריד בין שני המנועים","משאירים, כי הם באותה מערכת בדיוק"],a:0,w:"לכל מנוע ID משלו, ונשארים בטווח של המערכת: זרוע 20 עד 29."},
+    {q:"חוט של מנוע עובר ליד שרשרת בלי מגן. איזה תיקון נכון?",o:["מנתבים רחוק מהשרשרת, או מוסיפים מגן קשיח","עוטפים את החוט בסרט בידוד עבה במיוחד","מחליפים לחוט עבה יותר שלא ייחתך","מקצרים את החוט כדי שיהיה מתוח יותר"],a:0,w:"שרשרת תופסת וחותכת כל דבר. סרט בידוד לא עוצר אותה. מרחיקים או מגנים."},
+    {q:"מה נכון לגבי המפסק הראשי לפני ביקורת?",o:["נגיש ומסומן, כך שאפשר לכבות את הרובוט מהר","מוסתר בתוך הרובוט, כדי שלא ייפגע במכה","מחובר על חוט המינוס, אחרי ה־PDH","מכוסה במכסה נעול שרק הנהג יכול לפתוח"],a:0,w:"המפסק על הפלוס, בין הסוללה ל־PDH, ובמקום שקל להגיע אליו כדי לכבות את הרובוט."},
+    {q:"הסוללה לא מחוזקת לרובוט. מה זה בביקורת?",o:["כשל: הסוללה חייבת להיות מחוזקת שלא תזוז","תקין, אם מחבר ה־SB50 מחזיק אותה במקום","תקין, אם היא יושבת בתחתית הרובוט","כשל רק אם הסוללה כבדה מ־6 ק״ג"],a:0,w:"סוללה חופשית זזה במכה, קורעת חוטים ומסכנת אנשים. היא חייבת להיות מחוזקת."},
+    {q:"מה החוט הכי דק שמותר בנתיב הראשי, מהסוללה עד ה־PDH?",o:["6 AWG","8 AWG","10 AWG","12 AWG"],a:0,w:"הנתיב הראשי חייב 6 AWG לפחות. חוט עבה יותר מותר, דק יותר לא."},
+    {q:"המפסק הראשי של 120A קופץ בכל מקצה, תמיד לקראת הסוף. מה עושים?",o:["מודדים צריכה כוללת ומגבילים זרם", "מחליפים למפסק חזק יותר שלא יקפוץ", "מוסיפים מפסק שני במקביל לראשון", "מקררים את המפסק במאוורר קטן"],a:0,w:"הרובוט מושך יותר מדי זרם לאורך זמן. מפסק גדול יותר אסור במניואל. מורידים את הצריכה."},
+    {q:"חוטי ה־CAN, הצהוב והירוק, לא שזורים לאורך מטר. מה הסיכון?",o:["רגישות להפרעות, ושגיאות תקשורת לסירוגין","המנועים יקבלו פחות זרם מה־PDH","הרובוט לא יעבור את בדיקת המשקל","שום סיכון, השזירה היא רק בשביל הסדר"],a:0,w:"השזירה היא מה שמבטל הפרעות. בלי שזירה מופיעות שגיאות לסירוגין שקשה מאוד למצוא."}
+  ]});
+
+/* ---------- new lessons ---------- */
+const MOD_ESENS=makeQuiz("esens",{title:"חיישנים",pass:5,
+  goal:"שש שאלות על חיבור וקריאה של חיישנים. חלק מהשאלות דורשות לחשוב מה הקוד יקרא.",
+  items:[
+    {q:"איזה חיישן מתאים כדי לדעת שהמעלית הגיעה לתחתית?",o:["מתג גבול שנלחץ בנקודה התחתונה","מצלמה שמזהה את המעלית מרחוק","מד זרם על הערוץ של המנוע","מד מתח על הסוללה של הרובוט"],a:0,w:"מתג גבול הוא הדרך הפשוטה והאמינה לדעת שמנגנון הגיע לקצה. הרבה פעמים משתמשים בו גם לאיפוס האנקודר."},
+    {q:"מתג גבול normally open מחובר ל־DIO עם pull-up. המעלית לוחצת עליו. מה הקוד קורא?",o:["false, כי הלחיצה מחברת את האות לאדמה", "true, כי הלחיצה שולחת מתח מלא לפין", "תלוי כמה חזק המעלית לוחצת על המתג", "הקוד מקבל את המרחק מהמתג בסנטימטרים"],a:0,w:"בלי לחיצה ה־pull-up נותן true. לחיצה סוגרת את המעגל לאדמה, והקוד קורא false. לכן הרבה פעמים הופכים את הערך בקוד."},
+    {q:"מתג גבול נלחץ, אבל הקוד תמיד קורא true. מה הכי סביר?",o:["החוט נקרע או לא מחובר לפין הנכון", "הבקר הראשי צריך עדכון קושחה", "הפיוז של הבקר הראשי קפץ באמצע", "המתג חזק מדי בשביל השקע הזה"],a:0,w:"אם הקריאה תקועה על הערך של מעגל פתוח, המתג בכלל לא מחובר: חוט קרוע, פין לא נכון או מחבר הפוך."},
+    {q:"מה אנקודר מודד?",o:["כמה הציר הסתובב, ולאיזה כיוון", "כמה זרם עובר עכשיו דרך המנוע", "כמה חם המנוע נהיה אחרי מקצה", "כמה רחוק הרובוט נמצא מהקיר"],a:0,w:"אנקודר סופר סיבובים (או חלקי סיבוב) וכיוון. מזה מחשבים מרחק, זווית ומהירות."},
+    {q:"החיישן המובנה במנוע Kraken מודד 2 סיבובים, ויש תמסורת 10:1 עד הזרוע. כמה הזרוע הסתובבה?",o:["0.2 סיבוב","20 סיבובים","2 סיבובים","5 סיבובים"],a:0,w:"החיישן במנוע סופר את סיבובי המנוע. אחרי תמסורת 10:1 הזרוע מסתובבת פי 10 פחות: 2 ÷ 10 = 0.2."},
+    {q:"למה מוסיפים אנקודר מוחלט (כמו CANcoder) על ציר של זרוע?",o:["כדי לדעת את הזווית מיד כשהרובוט נדלק","כדי שהמנוע יקבל פחות זרם בהרמה","כדי להחליף את מתג הגבול בכל מקום","כדי שהזרוע תסתובב מהר יותר"],a:0,w:"אנקודר יחסי מתחיל מאפס בכל הדלקה. אנקודר מוחלט יודע את הזווית האמיתית מהרגע הראשון, בלי לאפס."}],
+  lesson:"חיישן דיגיטלי (מתג גבול) עונה כן או לא, ומתחבר ל־DIO. אנקודר סופר סיבובים וכיוון. ואנקודר מוחלט יודע איפה הוא כבר בהדלקה."});
+const MOD_EPOWER=makeQuiz("epower",{title:"תקציב חשמל",pass:5,
+  goal:"שש שאלות עם חישוב קצר. מותר להשתמש במחשבון.",
+  items:[
+    {q:"מנוע מושך 50A, ולסוללה התנגדות פנימית של 0.02Ω. בכמה צונח המתח?",o:["1.0V","2.5V","0.4V","10V"],a:0,w:"V = I × R = 50 × 0.02 = 1.0V."},
+    {q:"בדחיפה הרובוט מושך 200A. הסוללה במנוחה 12.5V עם 0.015Ω. מה המתח?",o:["9.5V","12.2V","3.0V","11.0V"],a:0,w:"נפילה 200 × 0.015 = 3.0V. 12.5 − 3.0 = 9.5V."},
+    {q:"מתחת ל־6.8V יש בראון־אאוט. הסוללה במנוחה 12.6V עם 0.02Ω. כמה זרם הרובוט יכול למשוך לפני כן?",o:["290A","630A","145A","58A"],a:0,w:"מותר לרדת עד 12.6 − 6.8 = 5.8V. I = V ÷ R = 5.8 ÷ 0.02 = 290A."},
+    {q:"מנוע ב־12V מושך 25A. מה ההספק?",o:["300W","37W","2.1W","250W"],a:0,w:"P = V × I = 12 × 25 = 300W."},
+    {q:"ארבעה מנועי הנעה מוגבלים ל־40A כל אחד, ושני מנועים של הזרוע ל־30A כל אחד. מה הזרם המקסימלי?",o:["220A","140A","70A","280A"],a:0,w:"4 × 40 + 2 × 30 = 160 + 60 = 220A."},
+    {q:"החלפתם סוללה מ־0.025Ω ל־0.012Ω, והרובוט מושך 250A. כמה מתח חסכתם בדחיפה?",o:["3.25V","6.25V","1.30V","0.13V"],a:0,w:"לפני: 250 × 0.025 = 6.25V. אחרי: 250 × 0.012 = 3.0V. ההפרש 3.25V. זה ההבדל בין בראון־אאוט לרובוט שנוסע."}],
+  lesson:"שני חוקים מספיקים: נפילת מתח V = I × R, והספק P = V × I. סוכמים את הזרם של כל המנועים, ובודקים שהמתח בדחיפה נשאר מעל סף הבראון־אאוט."});
+const MOD_ECARE=makeQuiz("ecare",{title:"טיפול בסוללות",pass:5,
+  goal:"שש החלטות על סוללות, מהטעינה ועד שמוציאים אותן משימוש.",
+  items:[
+    {q:"סוללה חזרה ממקצה חמה מאוד. מה עושים?",o:["מחכים שתתקרר, ורק אז מחברים למטען", "מחברים מיד למטען כדי שתהיה מוכנה", "מקררים אותה במים קרים, לחסוך זמן", "מכניסים אותה למקפיא לכמה דקות"],a:0,w:"טעינה של סוללה חמה מקצרת את החיים שלה ומסוכנת. נותנים לה להתקרר באוויר."},
+    {q:"איך מרימים ומעבירים סוללה?",o:["בידית או מהגוף, אף פעם לא מהחוטים", "מהחוטים, כי הם עבים וחזקים מספיק", "מהמחבר הגדול, כי הוא הכי נוח לאחוז", "לא משנה איך, אם עושים את זה מהר"],a:0,w:"משיכה בחוטים משחררת את החיבור לתא הסוללה, וזה מקור נפוץ לנפילות מתח ולסוללה הרוסה."},
+    {q:"לסוללה יש שקע בצד, והפלסטיק קצת נפוח. מה עושים?",o:["מוציאים משימוש ומסמנים שהיא פסולה","משתמשים בה רק לאימונים, לא בתחרות","טוענים אותה לאט יותר מהרגיל","מהדקים אותה חזק יותר בתושבת"],a:0,w:"סוללה פגועה עלולה לדלוף ולהתחמם. מוציאים אותה משימוש מיד, ולא משתמשים בה בכלל."},
+    {q:"למה כל סוללה מקבלת מספר, ורושמים מתי נטענה ואיך נבדקה?",o:["כדי לדעת איזו טובה למקצה ואיזו נחלשת","כי המניואל דורש מספר על כל סוללה","כדי שכל נהג יקבל סוללה קבועה משלו","כדי לחלק את הסוללות שווה בין הצוותים"],a:0,w:"עם יומן רואים איזו סוללה נחלשת לאורך העונה, ותמיד עולים למקצה חשוב עם הטובות ביותר."},
+    {q:"בודק הסוללות מראה 12.9V אבל התנגדות של 0.030Ω. מה המסקנה?",o:["הסוללה טעונה, אבל חלשה: לא למקצה חשוב","הסוללה מצוינת, כי המתח במנוחה גבוה","צריך לטעון אותה שוב עד 13.5V","הבודק לא עובד, מתח והתנגדות לא קשורים"],a:0,w:"המתח במנוחה מראה טעינה. ההתנגדות מראה כמה המתח יצנח תחת עומס. 0.030Ω גבוה מדי למקצה."},
+    {q:"הסוללות נשארות בסדנה לחודש בלי שימוש. איך שומרים אותן?",o:["טעונות חלקית, במקום קריר ויבש","ריקות לגמרי, כדי שלא יתבלו","מחוברות למטען כל החודש","בתוך הרובוט, מחוברות למפסק"],a:0,w:"סוללת עופרת שנשארת ריקה נהרסת. שומרים אותה טעונה במקום קריר, ובודקים מדי פעם."}],
+  lesson:"סוללה טובה היא חלק מהרובוט: נותנים לה להתקרר לפני טעינה, מחזיקים מהגוף, מנהלים יומן, בודקים התנגדות, ומוציאים משימוש כל סוללה פגועה."});
+
+Object.assign(MODS,{elt1:MOD_ELT1,elt2:MOD_ELT2,lic:MOD_ELIC,esens:MOD_ESENS,epower:MOD_EPOWER,ecare:MOD_ECARE});
+
+/* concept pages for the new lessons */
+Object.assign(LEARN,{
+  esens:[{h:"חיישן דיגיטלי",p:`מתג גבול עונה על שאלה אחת: נלחץ או לא. מחברים אותו לשקע ${M_("DIO")} ב־roboRIO, בפין האות ובאדמה.`},
+    {h:"pull-up",p:`בשקע ה־DIO יש נגד שמושך את האות ל־${M_("true")} כשהמעגל פתוח. מתג שנלחץ מחבר את האות לאדמה, והקוד קורא ${M_("false")}.`},
+    {h:"אנקודר",p:`אנקודר סופר כמה הציר הסתובב ולאיזה כיוון. במנועי Kraken יש אנקודר מובנה, אבל הוא סופר את סיבובי המנוע, לפני התמסורת.`},
+    {h:"אנקודר מוחלט",p:`אנקודר רגיל מתחיל מאפס בכל הדלקה. אנקודר מוחלט, כמו CANcoder, יודע את הזווית האמיתית כבר ברגע שהרובוט נדלק, ומתחבר ל־CAN.`}],
+  epower:[{h:"חוק אוהם",p:`נפילת מתח שווה לזרם כפול התנגדות: ${M_("V = I × R")}. לסוללה יש התנגדות פנימית קטנה, ולכן כל אמפר שהמנועים מושכים מוריד קצת מתח.`},
+    {h:"סוכמים את הזרם",p:`בדחיפה כל המנועים מושכים ביחד. הזרם הכולל הוא הסכום של כולם, וזה מה שקובע כמה המתח יצנח.`},
+    {h:"הספק",p:`הספק הוא מתח כפול זרם: ${M_("P = V × I")}. מנוע שמושך ${M_("30A")} ב־${M_("12V")} צורך ${M_("360W")}.`},
+    {h:"סף הבראון־אאוט",p:`כשהמתח צונח אל מתחת ל־${M_("6.8V")} בערך, ה־roboRIO מכבה את המנועים. מתכננים כך שגם בדחיפה הכי קשה המתח נשאר מעליו.`}],
+  ecare:[{h:"טעינה",p:`נותנים לסוללה להתקרר אחרי מקצה, ורק אז טוענים. לא טוענים סוללה חמה או פגועה.`},
+    {h:"בודקים לפני מקצה",p:`בודק סוללות מראה שני מספרים: מתח במנוחה (כמה היא טעונה) והתנגדות פנימית (כמה המתח יצנח בעומס). שניהם חשובים.`},
+    {h:"יומן סוללות",p:`לכל סוללה מספר. רושמים מתי נטענה ומה הבודק הראה. ככה יודעים איזו סוללה עולה למקצה החשוב.`},
+    {h:"מתי מוציאים משימוש",p:`סוללה עם שקע, סדק, נפיחות או חיבור רופף יוצאת משימוש מיד. סוללה היא לא מקום לחסוך.`}]
+});
 
 /* ================= world: motors and gearboxes ================= */
 PATHS.motor=[
