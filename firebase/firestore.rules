@@ -75,11 +75,18 @@ service cloud.firestore {
     match /ranks/{uid} {
       allow get, list: if active();
       allow create, update: if active() && (request.auth.uid == uid || isStaff())
-        && request.resource.data.keys().hasOnly(['n', 'xp'])
+        && request.resource.data.keys().hasOnly(['n', 'xp', 'eq'])
+        && request.resource.data.get('eq', {}) == getAfter(/databases/$(database)/documents/progress/$(uid)).data.get('eq', {})
         && get(/databases/$(database)/documents/users/$(uid)).data.role == 'student'
         && request.resource.data.n == get(/databases/$(database)/documents/users/$(uid)).data.name.split(' ')[0]
         && request.resource.data.xp == getAfter(/databases/$(database)/documents/progress/$(uid)).data.get('xp', 0);
       allow delete: if isStaff();
+    }
+
+    // Shop catalog (prices, box odds and contents). Written by an admin from the "My account" page.
+    match /config/shop {
+      allow get: if true;
+      allow write: if isAdmin();
     }
 
     // Mission list (order, minimum seconds, which are licenses). Written by an admin from the "My account" page.
@@ -110,6 +117,8 @@ service cloud.firestore {
           && validFinish(uid, request.resource.data.last, resource.data.m, request.resource.data.m[request.resource.data.last])
           && (validXp(request.resource.data.last, resource.data, request.resource.data)
             || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['xp'])))
+        // A student buying an item, opening a box, or changing what they wear (see shop functions below).
+        || (active() && request.auth.uid == uid && validShop(uid, resource.data, request.resource.data))
         // Staff re-count XP for accounts saved before XP was tracked (the page sums the stars).
         || (isStaff() && request.auth.uid != uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xp'])
@@ -139,6 +148,55 @@ service cloud.firestore {
       function pts(e) { return 10 + 30 * e.stars; }
       function validXp(k, before, after) {
         return after.get('xp', 0) == before.get('xp', 0) + pts(after.m[k]) - (k in before.m ? pts(before.m[k]) : 0);
+      }
+
+      // ---- Shop: coins = xp - spent. Prices, boxes and odds come from config/shop (published by an admin).
+      // Box contents are decided by a hash of the account id and the box number, so they cannot be re-rolled.
+      // A box never gives a duplicate as a new item: the coins come back instead (refund per rarity).
+      function shop() { return get(/databases/$(database)/documents/config/shop).data; }
+      function B64() { return {'A':0,'B':1,'C':2,'D':3,'E':4,'F':5,'G':6,'H':7,'I':8,'J':9,'K':10,'L':11,'M':12,'N':13,'O':14,'P':15,'Q':16,'R':17,'S':18,'T':19,'U':20,'V':21,'W':22,'X':23,'Y':24,'Z':25,'a':26,'b':27,'c':28,'d':29,'e':30,'f':31,'g':32,'h':33,'i':34,'j':35,'k':36,'l':37,'m':38,'n':39,'o':40,'p':41,'q':42,'r':43,'s':44,'t':45,'u':46,'v':47,'w':48,'x':49,'y':50,'z':51,'0':52,'1':53,'2':54,'3':55,'4':56,'5':57,'6':58,'7':59,'8':60,'9':61,'+':62,'/':63,'-':62,'_':63}; }
+      function n12(m, h, i) { return m[h[i:i+1]] * 64 + m[h[i+1:i+2]]; }
+      function rollHash(uid, k) { return hashing.sha256(uid + ':' + string(k)).toBase64(); }
+      function tierOf(r, o) { return r < o[0] ? 0 : (r < o[1] ? 1 : (r < o[2] ? 2 : 3)); }
+      function rollItem(uid, k) {
+        let h = rollHash(uid, k);
+        let m = B64();
+        let sh = shop();
+        let tier = sh.tiers[string(tierOf(n12(m, h, 0) % 100, sh.odds))];
+        return tier[n12(m, h, 2) % tier.size()];
+      }
+      function lvStart(n) { return 100 * (n - 1) + 25 * (n - 1) * (n - 2); }
+      function coinsLeft(b, a) { return a.spent <= b.get('xp', 0); }
+      function owns(inv, id) { return id == '' || id in shop().base || id in inv; }
+      function validEq(eq, inv) {
+        return eq.keys().hasOnly(['av', 'hat', 'frame', 'color', 'fx'])
+          && owns(inv, eq.get('av', '')) && owns(inv, eq.get('hat', '')) && owns(inv, eq.get('frame', ''))
+          && owns(inv, eq.get('color', '')) && owns(inv, eq.get('fx', ''));
+      }
+      function addsOnly(b, a, id) {
+        return a.inv.diff(b.get('inv', {})).affectedKeys().hasOnly([id]) && a.inv[id] == true;
+      }
+      function validShop(uid, b, a) {
+        let keys = a.diff(b).affectedKeys();
+        let inv0 = b.get('inv', {});
+        let spent0 = b.get('spent', 0);
+        return (
+          // buy one item from the shop
+          (keys.hasOnly(['inv', 'spent', 'op', 'item']) && a.op == 'buy'
+            && a.item in shop().price && !(a.item in inv0) && addsOnly(b, a, a.item)
+            && a.spent == spent0 + shop().price[a.item] && coinsLeft(b, a))
+          // open a box: paid ('box') or one free box per level reached ('free')
+          || (keys.hasOnly(['inv', 'spent', 'boxes', 'free', 'op', 'item']) && a.op in ['box', 'free']
+            && a.boxes == b.get('boxes', 0) + 1
+            && a.item == rollItem(uid, b.get('boxes', 0))
+            && ((a.item in inv0 && a.get('inv', {}) == inv0) || (!(a.item in inv0) && addsOnly(b, a, a.item)))
+            && a.spent == spent0 + (a.op == 'box' ? shop().box : 0) - (a.item in inv0 ? shop().refund[a.item] : 0)
+            && (a.op == 'box'
+              ? (a.get('free', 0) == b.get('free', 0) && spent0 + shop().box <= b.get('xp', 0))
+              : (a.free == b.get('free', 0) + 1 && b.get('xp', 0) >= lvStart(a.free + 1))))
+          // change what you wear (only things you own)
+          || (keys.hasOnly(['eq']) && validEq(a.eq, a.get('inv', {})))
+        );
       }
 
       // "Started mission k" stamps, written when a mission opens. Only for unlocked missions.

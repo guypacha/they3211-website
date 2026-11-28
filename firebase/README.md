@@ -57,3 +57,9 @@ Data (Firestore): `users/{uid}` (username, name, role, disabled), `usernames/{us
 - Accounts saved before XP existed are re-counted automatically when a mentor or admin opens the progress board.
 - Level formula (playground `03-xp.js` and `src/data/levels.ts`, keep in sync): level n to n+1 needs 100 + 50·(n−1) XP; 12 levels.
 - Going live: paste the new `firebase/firestore.rules` in the Firebase console (Firestore → Rules → Publish) right after the deploy. Until then the playground still saves missions, without XP.
+
+## Shop, loot boxes and outfits
+- Coins = `xp − spent`. Spending never changes XP, level or the leaderboard.
+- `config/shop` (prices, refunds, box price, odds, items per rarity, free base items) is published by an admin with the same "Update mission list" button. It comes from the playground's `SHOPCFG()` via `node scripts/extract-missions.cjs` → `src/data/shop.json`.
+- `progress/{uid}` gains `inv` (owned items), `spent`, `boxes` (boxes opened), `free` (free boxes used), `eq` (outfit), `op`/`item` (last shop action).
+- The rules check each buy (price, enough coins, not owned yet), each box (item = sha256 of `uid:boxNumber`, same formula as the page, so it cannot be re-rolled; a duplicate refunds coins instead), one free box per level, and that the outfit only uses owned items. The leaderboard row must show the same outfit.

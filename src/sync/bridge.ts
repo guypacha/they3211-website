@@ -5,7 +5,11 @@
 //   finish(id, stars):  save a finished mission; the security rules accept it only if it is
 //                       unlocked, took at least the minimum time, and has 1-3 stars. -> 'ok' | 'rejected' | 'offline'
 //                       Also updates the XP total and, for students, the leaderboard row (same batch).
-//   ranks():            leaderboard: { top: [{ n, xp, me }], me: number | null (my place), mine: boolean }
+//   ranks():            leaderboard: { top: [{ n, xp, eq, me }], me: number | null (my place), mine: boolean }
+//   buy(id):            buy one shop item with coins (coins = xp - spent)                -> 'ok' | 'rejected' | 'offline'
+//   openBox(kind):      'box' (paid) or 'free' (one per level). Contents = hash(uid:boxNumber), same as the rules.
+//                       -> { item, dup, inv, spent, boxes, free } | { error }
+//   equip(eq):          change the outfit { av, hat, frame, color, fx } (owned items only) -> 'ok' | 'rejected' | 'offline'
 // When logged in, the account (not localStorage) decides what is done and unlocked.
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged } from 'firebase/auth';
@@ -13,7 +17,18 @@ import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc,
 
 declare const __CFG__: { apiKey: string; authDomain: string; projectId: string; appId: string; emulator: boolean };
 type Entry = { stars: number; n: number; at?: Timestamp; s?: Timestamp };
-type State = { name: string; role: string; m: Record<string, Entry>; lic: Record<string, unknown>; xp: number };
+type Eq = Record<string, string>;
+type State = { name: string; role: string; m: Record<string, Entry>; lic: Record<string, unknown>; xp: number;
+  inv: Record<string, boolean>; spent: number; boxes: number; free: number; eq: Eq };
+type Shop = { price: Record<string, number>; refund: Record<string, number>; box: number; odds: number[]; tiers: Record<string, string[]>; base: string[] };
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+async function roll(shop: Shop, seed: string, k: number) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${seed}:${k}`)));
+  const h = btoa(String.fromCharCode(...d)), n = (i: number) => B64.indexOf(h[i]) * 64 + B64.indexOf(h[i + 1]);
+  const r = n(0) % 100, o = shop.odds, t = r < o[0] ? 0 : r < o[1] ? 1 : r < o[2] ? 2 : 3, T = shop.tiers[String(t)];
+  return T[n(2) % T.length];
+}
+const lvStart = (n: number) => 100 * (n - 1) + 25 * (n - 1) * (n - 2);
 const pts = (e?: { stars: number }) => (e ? 10 + 30 * e.stars : 0);
 const firstName = (n: string) => n.split(' ')[0];
 
@@ -42,7 +57,7 @@ const api = {
     try {
       const b = writeBatch(db);
       b.update(doc(db, 'progress', uid), { [`m.${id}`]: e, last: id, updatedAt: serverTimestamp(), xp });
-      if (state.role === 'student') b.set(doc(db, 'ranks', uid), { n: firstName(state.name), xp });
+      if (state.role === 'student') b.set(doc(db, 'ranks', uid), { n: firstName(state.name), xp, eq: state.eq });
       await b.commit(); state.m[id] = { stars: e.stars, n: e.n }; state.xp = xp; return 'ok';
     } catch (x: any) { if (x?.code !== 'permission-denied') return 'offline'; }
     // Older security rules (before XP was tracked) refuse the xp field: save the mission alone.
@@ -52,14 +67,61 @@ const api = {
   async ranks() {
     if (!uid || !state) return null;
     try {
-      const top = (await getDocs(query(collection(db, 'ranks'), orderBy('xp', 'desc'), limit(10)))).docs.map(d => ({ n: d.data().n as string, xp: d.data().xp as number, me: d.id === uid }));
+      const top = (await getDocs(query(collection(db, 'ranks'), orderBy('xp', 'desc'), limit(10)))).docs.map(d => ({ n: d.data().n as string, xp: d.data().xp as number, eq: (d.data().eq || {}) as Eq, me: d.id === uid }));
       const mine = state.role === 'student';
       const me = mine ? (await getCount(query(collection(db, 'ranks'), where('xp', '>', state.xp)))).data().count + 1 : null;
       return { top, me, mine };
     } catch { return null; }
   },
+  async buy(id: string): Promise<'ok' | 'rejected' | 'offline'> {
+    if (!uid || !state) return 'offline';
+    try {
+      await sync(); const sh = await shopCfg(); const p = sh.price[id];
+      if (!p || state.inv[id] || state.spent + p > state.xp) return 'rejected';
+      const inv = { ...state.inv, [id]: true }, spent = state.spent + p;
+      await updateDoc(doc(db, 'progress', uid), { inv, spent, op: 'buy', item: id });
+      Object.assign(state, { inv, spent }); return 'ok';
+    } catch (x: any) { return x?.code === 'permission-denied' ? 'rejected' : 'offline'; }
+  },
+  async openBox(kind: 'box' | 'free') {
+    if (!uid || !state) return { error: 'offline' };
+    try {
+      await sync(); const sh = await shopCfg();
+      if (kind === 'box' && state.spent + sh.box > state.xp) return { error: 'rejected' };
+      let lv = 1; while (lv < 12 && state.xp >= lvStart(lv + 1)) lv++;
+      if (kind === 'free' && state.free + 1 > lv - 1) return { error: 'rejected' };
+      const item = await roll(sh, uid, state.boxes), dup = !!state.inv[item];
+      const inv = dup ? state.inv : { ...state.inv, [item]: true };
+      const spent = state.spent + (kind === 'box' ? sh.box : 0) - (dup ? sh.refund[item] : 0);
+      const boxes = state.boxes + 1, free = state.free + (kind === 'free' ? 1 : 0);
+      await updateDoc(doc(db, 'progress', uid), { inv, spent, boxes, free, op: kind, item });
+      Object.assign(state, { inv, spent, boxes, free });
+      return { item, dup, inv, spent, boxes, free };
+    } catch (x: any) { return { error: x?.code === 'permission-denied' ? 'rejected' : 'offline' }; }
+  },
+  async equip(eq: Eq): Promise<'ok' | 'rejected' | 'offline'> {
+    if (!uid || !state) return 'offline';
+    const clean: Eq = {}; for (const k of ['av', 'hat', 'frame', 'color', 'fx']) clean[k] = String(eq[k] || '');
+    try {
+      await sync();
+      const b = writeBatch(db);
+      b.update(doc(db, 'progress', uid), { eq: clean });
+      if (state.role === 'student') b.set(doc(db, 'ranks', uid), { n: firstName(state.name), xp: state.xp, eq: clean });
+      await b.commit(); state.eq = clean; return 'ok';
+    } catch (x: any) { return x?.code === 'permission-denied' ? 'rejected' : 'offline'; }
+  },
 };
 (window as any).Y3211Sync = api;
+let shopCache: Shop | null = null;
+async function shopCfg(): Promise<Shop> {
+  if (!shopCache) { const d = await getDoc(doc(db, 'config', 'shop')); if (!d.exists()) throw { code: 'permission-denied' }; shopCache = d.data() as Shop; }
+  return shopCache;
+}
+// Re-read the saved totals before a purchase (another tab or a mentor may have changed them).
+async function sync() {
+  const d = (await getDoc(doc(db, 'progress', uid))).data() || {};
+  Object.assign(state!, { xp: typeof d.xp === 'number' ? d.xp : state!.xp, inv: d.inv || {}, spent: d.spent || 0, boxes: d.boxes || 0, free: d.free || 0, eq: d.eq || {} });
+}
 
 let db: ReturnType<typeof getFirestore>;
 if (!(cfg.apiKey && cfg.projectId)) resolveReady!(null);
@@ -83,7 +145,8 @@ else {
       if (!pr.exists()) { await setDoc(ref, { m: {}, lic: {}, updatedAt: serverTimestamp() }); pr = await getDoc(ref); }
       const d = pr.data()!;
       uid = u.uid;
-      state = { name: p.data().name, role: p.data().role, m: d.m || {}, lic: d.lic || {}, xp: typeof d.xp === 'number' ? d.xp : 0 };
+      state = { name: p.data().name, role: p.data().role, m: d.m || {}, lic: d.lic || {}, xp: typeof d.xp === 'number' ? d.xp : 0,
+        inv: d.inv || {}, spent: d.spent || 0, boxes: d.boxes || 0, free: d.free || 0, eq: d.eq || {} };
       resolveReady(state);
     } catch { resolveReady(null); }
   });
