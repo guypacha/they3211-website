@@ -50,3 +50,10 @@ Data (Firestore): `users/{uid}` (username, name, role, disabled), `usernames/{us
 
     npx firebase emulators:start --only auth,firestore --project demo-they3211
     PUBLIC_USE_EMULATOR=true npm run dev
+
+## XP, levels and the leaderboard
+- `progress/{uid}.xp` = 10 per finished mission + 30 per star. The rules accept a change only if it equals exactly what that finish adds (or stays the same, for an older playground page).
+- `ranks/{uid}` = `{ n: first name, xp }` for students only. Every signed-in member can read it; the rules require `xp` to equal the saved progress total and `n` to be the first word of the account name.
+- Accounts saved before XP existed are re-counted automatically when a mentor or admin opens the progress board.
+- Level formula (playground `03-xp.js` and `src/data/levels.ts`, keep in sync): level n to n+1 needs 100 + 50·(n−1) XP; 12 levels.
+- Going live: paste the new `firebase/firestore.rules` in the Firebase console (Firestore → Rules → Publish) right after the deploy. Until then the playground still saves missions, without XP.

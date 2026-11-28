@@ -70,6 +70,18 @@ service cloud.firestore {
       allow delete: if isStaff() && resource.data.usedBy == null;
     }
 
+    // Leaderboard: first name + XP of each student, readable by every signed-in member.
+    // XP must equal the server-checked total in the student's progress doc (same batch).
+    match /ranks/{uid} {
+      allow get, list: if active();
+      allow create, update: if active() && (request.auth.uid == uid || isStaff())
+        && request.resource.data.keys().hasOnly(['n', 'xp'])
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'student'
+        && request.resource.data.n == get(/databases/$(database)/documents/users/$(uid)).data.name.split(' ')[0]
+        && request.resource.data.xp == getAfter(/databases/$(database)/documents/progress/$(uid)).data.get('xp', 0);
+      allow delete: if isStaff();
+    }
+
     // Mission list (order, minimum seconds, which are licenses). Written by an admin from the "My account" page.
     match /config/missions {
       allow get: if true;
@@ -87,14 +99,21 @@ service cloud.firestore {
       allow get: if signedIn() && (request.auth.uid == uid || isStaff());
       allow list: if isStaff();
       allow create: if active() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['m', 'lic', 'updatedAt'])
-        && request.resource.data.m == {} && request.resource.data.lic == {} && request.resource.data.updatedAt == request.time;
+        && request.resource.data.keys().hasOnly(['m', 'lic', 'updatedAt', 'xp'])
+        && request.resource.data.m == {} && request.resource.data.lic == {} && request.resource.data.updatedAt == request.time
+        && request.resource.data.get('xp', 0) == 0;
       // A student finishing one mission (named in `last`).
       allow update: if (active() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m', 'updatedAt', 'last'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m', 'updatedAt', 'last', 'xp'])
           && request.resource.data.updatedAt == request.time
           && request.resource.data.m.diff(resource.data.m).affectedKeys().hasOnly([request.resource.data.last])
-          && validFinish(uid, request.resource.data.last, resource.data.m, request.resource.data.m[request.resource.data.last]))
+          && validFinish(uid, request.resource.data.last, resource.data.m, request.resource.data.m[request.resource.data.last])
+          && (validXp(request.resource.data.last, resource.data, request.resource.data)
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['xp'])))
+        // Staff re-count XP for accounts saved before XP was tracked (the page sums the stars).
+        || (isStaff() && request.auth.uid != uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xp'])
+          && request.resource.data.xp is int && request.resource.data.xp >= 0)
         // A mentor approving (or taking back) one license, named in `licLast`.
         || (isStaff() && request.auth.uid != uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lic', 'licLast'])
@@ -113,6 +132,13 @@ service cloud.firestore {
           && e.at == request.time
           && e.s == startOf(uid, k)
           && request.time >= startOf(uid, k) + duration.value(cat().min[k], 's');
+      }
+
+      // XP = 10 per finished mission + 30 per star. It may only grow by exactly what this finish adds
+      // (or stay as it was, for an older playground page; staff re-count it from the stars).
+      function pts(e) { return 10 + 30 * e.stars; }
+      function validXp(k, before, after) {
+        return after.get('xp', 0) == before.get('xp', 0) + pts(after.m[k]) - (k in before.m ? pts(before.m[k]) : 0);
       }
 
       // "Started mission k" stamps, written when a mission opens. Only for unlocked missions.

@@ -1,6 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><script>try{var y3=localStorage.getItem("y3211-theme");if(y3==="light"||y3==="dark")document.documentElement.dataset.theme=y3}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script type="module" src="../sync.js"></script>
-</head><body>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><script>try{var y3=localStorage.getItem("y3211-theme");if(y3==="light"||y3==="dark")document.documentElement.dataset.theme=y3}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script type="module" src="../sync.js"></script></head><body>
 <title>מגרש האימונים 3211</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -305,6 +304,75 @@ pre.code .kw{color:#7CC4FF}pre.code .comment{color:#8FA3B8;font-style:italic}pre
 .namebar{display:flex;flex-direction:column;gap:8px;padding:10px 12px}.namebar.sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:5;box-shadow:0 6px 16px -10px rgba(11,42,69,.35)}
 .namebar .chips{gap:6px}.namebar .namechip{padding:6px 10px;font-size:14px}
 
+/* ---------- XP, levels, badges ---------- */
+.bar .xp{background:none;border:1px solid transparent;border-radius:999px;padding:4px 6px;position:relative;min-height:40px;transition:border-color .2s,background .2s,transform .12s}
+.bar .xp:hover{border-color:var(--line);background:var(--surface)}
+.bar .xp:active{transform:scale(.97)}
+.xp .mono{white-space:nowrap}
+.stats .stat>.muted:first-child{display:block}.stats .stat>.muted:first-child::first-letter{text-transform:uppercase}
+.xpgain{position:absolute;inset-inline-end:6px;top:-2px;font-size:13px;font-weight:800;color:var(--good);pointer-events:none;animation:xpfloat 1.3s ease-out forwards}
+@keyframes xpfloat{0%{opacity:0;transform:translateY(6px)}20%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-18px)}}
+
+.lvring{--s:96px;position:relative;width:var(--s);height:var(--s);flex:none;display:grid;place-items:center}
+.lvring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.lvring circle{fill:none;stroke-width:10}
+.lvring .r0{stroke:var(--line)}
+.lvring .r1{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:var(--p) 100;animation:ringfill .9s cubic-bezier(.2,.8,.2,1) both}
+.lvring b{font-family:var(--f-head);font-size:calc(var(--s)*.36);font-weight:800;line-height:1}
+.lvring.xs{--s:44px}.lvring.xs circle{stroke-width:12}
+.lvring.big{--s:132px}
+@keyframes ringfill{from{stroke-dasharray:0 100}}
+[dir="rtl"] .lvring svg{transform:rotate(-90deg) scaleY(-1)}
+
+.mechip{display:flex;align-items:center;gap:12px;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;min-height:64px;margin-top:6px;transition:border-color .2s,transform .12s}
+.mechip:hover{border-color:var(--accent)}.mechip:active{transform:scale(.98)}
+.mechip>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.mechip .go{color:var(--accent);font-weight:800}
+
+.me-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-top:8px}
+.me-head h1{font-size:30px}
+.mask{display:block;overflow:hidden}.mask>span{display:inline-block;animation:maskup .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes maskup{from{transform:translateY(105%)}}
+
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bdg{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px 10px;border-radius:var(--r);border:1px dashed var(--line);background:transparent;opacity:.62}
+.bdg .bdg-i{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--line);color:var(--muted);transform:rotate(45deg)}
+.bdg .bdg-i svg{transform:rotate(-45deg)}
+.bdg b{font-size:14px;line-height:1.3}
+.bdg.on{opacity:1;border-style:solid;background:var(--surface)}
+.bdg.on .bdg-i{background:var(--accent-soft);color:var(--accent)}
+.bdg.on.gold .bdg-i{background:var(--star);color:#3B2A00}
+
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ladder li{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;color:var(--muted)}
+.ladder .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink);font-size:13px;font-weight:700}
+.ladder li.past{color:var(--ink)}.ladder li.past .n{background:var(--accent-soft);color:var(--accent)}
+.ladder li.now{background:var(--accent-soft);color:var(--ink)}.ladder li.now .n{background:var(--accent);color:#fff}
+
+.celeb{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(3px);animation:cfade .2s ease-out both}
+.celeb.out{animation:cfade .2s ease-in reverse both}
+.celeb-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px 22px;max-width:420px;width:100%;display:grid;justify-items:center;text-align:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.25);animation:cpop .45s cubic-bezier(.2,1.4,.4,1) both}
+.celeb-card h2{font-size:28px}
+.celeb-lv{position:relative;display:grid;place-items:center;margin:6px 0}
+.celeb-lv .lvring{animation:pulse .7s .5s ease-out both}
+.burst{position:absolute;inset:0;pointer-events:none}
+.burst i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:2px;background:var(--star);transform:rotate(var(--a)) translateY(0);opacity:0;animation:burst .9s calc(.45s + var(--d)*.06s) ease-out both}
+.burst i:nth-child(3n){background:var(--accent)}
+.celeb-b{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+.celeb-b .bdg{flex:1 1 140px;max-width:180px;animation:cpop .45s calc(.3s + var(--i)*.12s) cubic-bezier(.2,1.4,.4,1) both}
+.celeb .btn{min-height:48px}
+@keyframes cfade{from{opacity:0}}
+@keyframes cpop{from{opacity:0;transform:scale(.86)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-96px)}}
+.lb{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lb li{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.lb .pos{font-weight:800;color:var(--muted)}
+.lb li:nth-child(-n+3) .pos{color:var(--star)}
+.lb li.me{border-color:var(--accent);background:var(--accent-soft)}
+.lb .lbt{font-size:13px;color:var(--muted);white-space:nowrap}
+@media (max-width:460px){.lb li{grid-template-columns:26px minmax(0,1fr) auto}.lb .lbt{display:none}}
+
 /* UX polish: next mission stands out, success pulses once, unlock crossfades, concept cards reveal in order */
 .mission.next{background:var(--accent-soft);border-radius:16px;padding-inline:10px;box-shadow:inset 0 0 0 2px var(--accent)}
 .mission.next .pill{background:var(--accent);color:#fff}
@@ -339,7 +407,7 @@ function markFx(id,prev){if(prev&&prev.done)return;const i=MISSIONS.findIndex(m=
 const save=()=>{if(!ACC)Store.save(S)};
 const isLic=id=>/lic$/.test(id);
 const canMentor=()=>!ACC||ACC.role==="mentor"||ACC.role==="admin";
-const level=xp=>Math.floor(xp/150)+1;
+const level=xp=>lvInfo(xp).n;
 
 /* ---------- content ---------- */
 const GAUGE_FOR={40:12,30:14,20:18};      // breaker A -> max AWG number (per 2025-26 manual, verify 2027)
@@ -499,11 +567,10 @@ const T=id=>G.L.terms.find(t=>t.id===id);
 const app=document.getElementById("app");
 let view="home";
 function topbar(){
-  const lv=level(S.xp),pct=Math.round((S.xp%150)/150*100);
   return `<header class="bar">
     <button class="brand" data-go="home" aria-label="מסך הבית"><span class="mark">3211</span><span><b>מגרש האימונים</b><small>The Y Team · ירוחם</small></span></button>
-    ${view==="game"||view==="world"?`<button class="tabbtn back" data-go="${view==="game"?"world":"home"}" aria-label="${view==="game"?"חזרה לשביל המשימות":"חזרה לכל העולמות"}">→ חזרה</button>`:""}
-    <div class="xp" title="${S.xp} XP"><span class="lvl">רמה ${lv}</span><span class="track"><span class="fill" style="width:${pct}%;display:block"></span></span><span class="mono">${S.xp} XP</span></div>
+    ${view==="game"||view==="world"||view==="me"?`<button class="tabbtn back" data-go="${view==="game"?"world":"home"}" aria-label="${view==="game"?"חזרה לשביל המשימות":"חזרה לכל העולמות"}">→ חזרה</button>`:""}
+    ${xpChip()}
     <a class="tabbtn site" href="../../" aria-label="חזרה לאתר הקבוצה">→ לאתר</a>
     <a class="tabbtn site lang" href="en/" lang="en" aria-label="English">EN</a>
     ${canMentor()?`<button class="tabbtn" data-go="mentor" aria-pressed="${view==="mentor"}">מנטור</button>`:""}
@@ -528,8 +595,10 @@ function render(){
   else if(view==="world")body=worldView();
   else if(view==="game")body=gameView();
   else if(view==="mentor")body=mentorView();
+  else if(view==="me")body=meView();
   app.innerHTML=topbar()+body;
   if(view==="game")bindGame();
+  afterRender();
 }
 function loginView(){
   return `<section class="login"><div class="row" style="gap:8px;justify-self:start;margin-bottom:8px"><a class="tabbtn site" href="../../">→ חזרה לאתר</a><a class="tabbtn site lang" href="en/" lang="en" aria-label="English">EN</a></div>
@@ -551,7 +620,7 @@ function homeView(){
   return `<section style="display:flex;flex-direction:column;gap:6px;padding-top:8px">
       <span class="eyebrow">שלום ${esc(S.user.name)}</span>
       <h1 style="font-size:28px">בחר עולם</h1>
-      <p class="muted" style="margin:0">כל עולם הוא שביל משימות. בסוף כל עולם יש מבחן רישיון שמנטור מאשר בסדנה.</p></section>
+      <p class="muted" style="margin:0">כל עולם הוא שביל משימות. בסוף כל עולם יש מבחן רישיון שמנטור מאשר בסדנה.</p>${meChip()}</section>
     <div class="worlds">${WORLDS.map(w=>{const P=PATHS[w.id]||[],done=P.filter(m=>S.m[m.id]&&S.m[m.id].done).length;return w.on&&P.length?
       `<button class="world ${done===P.length?"full":""}" data-world="${w.id}"><span class="ico">${ico(w.icon)}</span><h3>${w.name}</h3><span class="muted" style="font-size:14px">${w.desc}</span>
         <span class="meta">${done} מתוך ${P.length} משימות</span><span class="prog"><i style="width:${done/P.length*100}%"></i></span></button>`:
@@ -1335,6 +1404,162 @@ const slider=(id,label,val,min,max,step,fmt,dis)=>`<div class="sl"><label for="$
 const bindSlider=(id,fmt,set,live)=>{const el=document.getElementById(id);if(!el)return;
   el.addEventListener("input",()=>{set(+el.value);const v=document.getElementById(id+"-v");if(v)v.textContent=fmt(+el.value);if(live)live()});
   el.addEventListener("change",()=>{if(!live)render()})};
+
+/* ---------- XP, levels and badges ----------
+   Everything here is derived from S.m (stars per mission). In account mode S.m comes from the
+   server-checked progress doc, so levels and badges cannot be faked and need no extra rules. */
+const XP_OF=r=>r&&r.done?(r.stars||0)*30+10:0;
+const xpOf=m=>Object.values(m||{}).reduce((a,r)=>a+XP_OF(r),0);
+const LV_TITLES=["טירון","חניך","מתלמד","מרכיב","מכונאי","טכנאי","בונה רובוטים","מהנדס צעיר","מהנדס","מהנדס בכיר","ראש צוות","אגדת 3211"];
+const lvNeed=n=>100+50*(n-1);            // XP from level n to level n+1: 100, 150, 200 ...
+const lvStart=n=>{let s=0;for(let k=1;k<n;k++)s+=lvNeed(k);return s};
+function lvInfo(xp){
+  let n=1;while(n<LV_TITLES.length&&xp>=lvStart(n+1))n++;
+  const a=lvStart(n),max=n>=LV_TITLES.length,need=max?0:lvNeed(n);
+  return{n,title:LV_TITLES[n-1],into:xp-a,need,left:max?0:a+need-xp,pct:max?100:Math.min(100,Math.round((xp-a)/need*100)),max};
+}
+Object.assign(ICONS,{
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor"/>',
+  spark:'<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="currentColor"/>',
+  compass:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/>',
+  medal:'<circle cx="12" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 3l4 5 4-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 11.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="currentColor"/>',
+  ten:'<path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+});
+const BADGES=[
+  {id:"first",ico:"spark",name:"צעד ראשון",how:"מסיימים משימה ראשונה",test:A=>A.done>=1},
+  {id:"three",ico:"star",name:"שלושה כוכבים",how:"שלושה כוכבים במשימה אחת",test:A=>A.three>=1},
+  {id:"ten",ico:"ten",name:"עשר משימות",how:"מסיימים עשר משימות",test:A=>A.done>=10},
+  {id:"explore",ico:"compass",name:"מגלה עולמות",how:"מסיימים משימה בשלושה עולמות",test:A=>A.worlds>=3},
+  {id:"stars50",ico:"star",name:"חמישים כוכבים",how:"אוספים חמישים כוכבים",test:A=>A.stars>=50},
+  {id:"lic",ico:"medal",name:"רישיון ראשון",how:"מנטור מאשר מבחן רישיון",test:A=>A.lic>=1}
+];
+const openWorlds=()=>WORLDS.filter(w=>w.on&&(PATHS[w.id]||[]).length);
+function achv(){
+  const m=S.m||{},ids=Object.keys(m).filter(id=>m[id]&&m[id].done);
+  return{done:ids.length,stars:ids.reduce((a,id)=>a+(m[id].stars||0),0),three:ids.filter(id=>(m[id].stars||0)>=3).length,
+    worlds:openWorlds().filter(w=>PATHS[w.id].some(x=>m[x.id]&&m[x.id].done)).length,
+    lic:ids.filter(id=>isLic(id)&&(!ACC||m[id].approved)).length};
+}
+function earnedIds(){
+  const A=achv(),m=S.m||{},out=BADGES.filter(b=>b.test(A)).map(b=>b.id);
+  openWorlds().forEach(w=>{const P=PATHS[w.id];
+    if(P.every(x=>m[x.id]&&m[x.id].done)){out.push("w:"+w.id);
+      if(P.filter(x=>!isLic(x.id)).every(x=>(m[x.id].stars||0)>=3))out.push("g:"+w.id)}});
+  return out;
+}
+const allBadgeIds=()=>BADGES.map(b=>b.id).concat(openWorlds().flatMap(w=>["w:"+w.id,"g:"+w.id]));
+function badgeTiles(got){ // one tile per world: locked -> complete -> perfect (gold)
+  return BADGES.map(b=>[b.id,got.includes(b.id),""]).concat(openWorlds().map(w=>got.includes("g:"+w.id)?["g:"+w.id,true,""]:got.includes("w:"+w.id)?["w:"+w.id,true,"השלב הבא: שלושה כוכבים בכל משימה"]:["w:"+w.id,false,""]));
+}
+function badgeDef(id){
+  if(/^[wg]:/.test(id)){const w=WORLDS.find(x=>x.id===id.slice(2))||{name:"",icon:"star"},g=id[0]==="g";
+    return{ico:w.icon,name:(g?"מושלם: ":"עולם שלם: ")+w.name,how:g?"שלושה כוכבים בכל משימה בעולם":"מסיימים את כל המשימות בעולם",gold:g}}
+  return BADGES.find(b=>b.id===id)||{ico:"star",name:id,how:""};
+}
+function badgeHtml(id,on,i,next){
+  const b=badgeDef(id);
+  return `<div class="bdg ${on?"on":""} ${b.gold?"gold":""}" style="--i:${i||0}"><span class="bdg-i" aria-hidden="true">${ico(b.ico)}</span>
+    <b>${esc(b.name)}</b><span class="note">${on?(next||"הושג"):esc(b.how)}</span></div>`;
+}
+function ringHtml(pct,n,cls){
+  return `<div class="lvring ${cls||""}" style="--p:${pct}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="r0"/><circle cx="60" cy="60" r="52" class="r1" pathLength="100"/></svg><b class="mono">${n}</b></div>`;
+}
+
+/* top-bar chip: tap to open the profile (the same element expands into a screen) */
+function xpChip(){
+  const L=lvInfo(S.xp);
+  return `<button class="xp" data-go="me" aria-label="רמה ${L.n}, ${L.title}, ${S.xp} XP. לפרופיל שלי" title="${S.xp} XP"><span class="lvl">רמה ${L.n}</span><span class="track"><span class="fill" style="width:${L.pct}%;display:block"></span></span><span class="mono">${S.xp} XP</span></button>`;
+}
+function meChip(){
+  const L=lvInfo(S.xp),n=earnedIds().length;
+  return `<button class="mechip" data-go="me">${ringHtml(L.pct,L.n,"xs")}<span><b>${L.title}</b><span class="note">${L.max?"רמה מקסימלית":`עוד <bdi class="mono">${L.left} XP</bdi> לרמה הבאה`} · <bdi class="mono">${n}</bdi> תגים</span></span><span class="go" aria-hidden="true">←</span></button>`;
+}
+function meView(){
+  const L=lvInfo(S.xp),A=achv(),got=earnedIds(),all=allBadgeIds();
+  return `<section class="me-head card">${ringHtml(L.pct,L.n)}
+      <div style="min-width:0;display:grid;gap:4px"><span class="eyebrow">${esc(S.user.name)}</span><h1 class="mask"><span>${L.title}</span></h1>
+      <p class="muted" style="margin:0"><bdi class="mono">${S.xp} XP</bdi> · ${L.max?"הגעת לרמה הכי גבוהה":`עוד <bdi class="mono">${L.left} XP</bdi> לרמה הבאה: ${LV_TITLES[L.n]}`}</p></div></section>
+    <div class="stats">
+      <div class="card stat"><span class="muted">משימות</span><b class="mono">${A.done}</b></div>
+      <div class="card stat"><span class="muted">כוכבים</span><b class="mono">${A.stars}</b></div>
+      <div class="card stat"><span class="muted">תגים שהושגו</span><b class="mono">${got.length}/${all.length}</b></div>
+      <div class="card stat"><span class="muted">רישיונות</span><b class="mono">${A.lic}</b></div></div>
+    <section style="display:grid;gap:10px" aria-live="polite"><h2>טבלת המובילים</h2><div id="lb">${lbHtml()}</div></section>
+    <section style="display:grid;gap:10px"><h2>התגים שלי</h2>
+      <div class="badges">${badgeTiles(got).map((t,i)=>badgeHtml(t[0],t[1],i,t[2])).join("")}</div></section>
+    <section style="display:grid;gap:10px"><h2>סולם הרמות</h2>
+      <ol class="ladder">${LV_TITLES.map((t,i)=>{const n=i+1,cls=n<L.n?"past":n===L.n?"now":"";
+        return `<li class="${cls}"><span class="mono n">${n}</span><b>${t}</b><span class="mono note">${lvStart(n)} XP</span></li>`}).join("")}</ol>
+      <p class="note" style="margin:0">כל משימה נותנת <bdi class="mono">10 XP</bdi>, ועוד <bdi class="mono">30 XP</bdi> על כל כוכב. משחק חוזר מוסיף XP רק אם השגת יותר כוכבים.</p></section>`;
+}
+
+/* ---------- leaderboard: top 10 students, first names only. Real data needs a site account. ---------- */
+let LB=null,LBT=0;
+const LB_DEMO=[["מאיה",1460],["איתי",1210],["נועם",1090],["שירה",940],["אורי",820],["תמר",700],["דניאל",610],["יעל",480],["עומר",350],["ליה",210]];
+function lbRows(top,meName){
+  return `<ol class="lb">${top.map((r,i)=>{const L=lvInfo(r.xp);return `<li class="${r.me?"me":""}"><span class="mono pos">${i+1}</span><b>${esc(r.n)}${r.me?' <span class="note">(אני)</span>':""}</b><span class="lbt">${L.n} · ${L.title}</span><span class="mono note">${r.xp} XP</span></li>`}).join("")}</ol>`;
+}
+function lbHtml(){
+  if(!ACC){const top=LB_DEMO.map(([n,xp])=>({n,xp}));
+    return `<p class="note" style="margin:0"><span class="demo">נתוני דוגמה</span> כשנכנסים עם חשבון של האתר, רואים כאן את עשרת התלמידים המובילים, בשם פרטי בלבד.</p>${lbRows(top)}`}
+  if(!LB)return `<p class="note" style="margin:0">טוען…</p>`;
+  if(LB==="err")return `<p class="note" style="margin:0">אי אפשר לטעון את הטבלה כרגע.</p>`;
+  if(!LB.top.length)return `<p class="note" style="margin:0">עוד אין אף אחד בטבלה. סיימו משימה כדי להיות הראשונים.</p>`;
+  const inTop=LB.top.some(r=>r.me);
+  return lbRows(LB.top)+(LB.mine?(inTop?"":`<p class="note" style="margin:0">המקום שלך: <bdi class="mono">${LB.me}</bdi></p>`):`<p class="note" style="margin:0">מנטורים ומנהלים לא מופיעים בטבלה.</p>`);
+}
+function loadRanks(){
+  if(!ACC||!window.Y3211Sync||!window.Y3211Sync.ranks||Date.now()-LBT<20000)return;
+  LBT=Date.now();
+  Promise.resolve(window.Y3211Sync.ranks()).catch(()=>null).then(r=>{LB=r||"err";const el=document.getElementById("lb");if(el)el.innerHTML=lbHtml()});
+}
+
+/* ---------- celebration: level-up and new badges ---------- */
+const SEENK="y3211-seen";
+const whoKey=()=>(ACC?"a:":"g:")+(S.user&&S.user.name||"");
+function seenAll(){try{return JSON.parse(localStorage.getItem(SEENK))||{}}catch(e){return{}}}
+function seenGet(){return seenAll()[whoKey()]||null}
+function seenSet(v){try{const a=seenAll();a[whoKey()]=v;localStorage.setItem(SEENK,JSON.stringify(a))}catch(e){}}
+let PENDING=0,LASTXP=null;
+function afterRender(){
+  if(!S.user||SYNCWAIT)return;
+  // XP bar: grow from the old value and float the gain (Doherty: instant, visible feedback)
+  if(LASTXP!==null&&S.xp>LASTXP){
+    const el=document.querySelector(".bar .xp"),f=el&&el.querySelector(".fill"),a=lvInfo(LASTXP),b=lvInfo(S.xp);
+    if(f&&a.n===b.n){f.style.transition="none";f.style.width=a.pct+"%";f.offsetWidth;f.style.transition="";f.style.width=b.pct+"%"}
+    if(el){const g=document.createElement("span");g.className="xpgain mono";g.textContent="+"+(S.xp-LASTXP);el.appendChild(g);setTimeout(()=>g.remove(),1400)}
+  }
+  LASTXP=S.xp;
+  if(view==="me")loadRanks();
+  if(PENDING)return;  // wait for the server to accept the result before celebrating
+  const lv=lvInfo(S.xp).n,got=earnedIds(),seen=seenGet();
+  if(!seen){seenSet({lv,b:got});return}
+  const nb=got.filter(x=>!seen.b.includes(x)),up=lv>seen.lv;
+  if(!up&&!nb.length)return;
+  seenSet({lv:Math.max(lv,seen.lv),b:[...new Set(seen.b.concat(got))]});
+  setTimeout(()=>showCeleb(up?lv:0,nb),view==="game"?650:150);
+}
+function closeCeleb(){const d=document.querySelector(".celeb");if(!d)return;d.classList.add("out");const f=d._f;setTimeout(()=>d.remove(),220);if(f&&f.focus)f.focus()}
+function showCeleb(lv,nb){
+  document.querySelectorAll(".celeb").forEach(x=>x.remove());
+  const L=lvInfo(S.xp),d=document.createElement("div");
+  d.className="celeb";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","celeb-h");d._f=document.activeElement;
+  const burst=Array.from({length:12},(_,i)=>`<i style="--a:${i*30}deg;--d:${i%3}"></i>`).join("");
+  d.innerHTML=`<div class="celeb-card">${lv?`<span class="eyebrow">עלית רמה</span>
+      <div class="celeb-lv"><span class="burst" aria-hidden="true">${burst}</span>${ringHtml(L.pct,lv,"big")}</div>
+      <h2 id="celeb-h" class="mask"><span>${L.title}</span></h2>
+      <p class="muted" style="margin:0">${L.max?"הגעת לרמה הכי גבוהה. כל הכבוד.":`עוד <bdi class="mono">${L.left} XP</bdi> לרמה הבאה: ${LV_TITLES[lv]}`}</p>`
+      :`<h2 id="celeb-h">${nb.length>1?"תגים חדשים":"תג חדש"}</h2>`}
+    ${nb.length?`${lv?`<span class="eyebrow">${nb.length>1?"תגים חדשים":"תג חדש"}</span>`:""}<div class="celeb-b">${nb.map((id,i)=>badgeHtml(id,true,i)).join("")}</div>`:""}
+    <div class="row" style="justify-content:center;gap:10px"><button class="btn" data-celeb="ok">ממשיכים</button><button class="btn ghost" data-celeb="me">לפרופיל שלי</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-celeb="ok"]').focus();
+  d.addEventListener("click",e=>{const b=e.target.closest("[data-celeb]");
+    if(b&&b.dataset.celeb==="me"){closeCeleb();closeSheet();stopAnims();view="me";render();window.scrollTo(0,0);return}
+    if(b||e.target===d)closeCeleb()});
+  d.addEventListener("keydown",e=>{if(e.key==="Escape")closeCeleb();
+    if(e.key==="Tab"){const f=[...d.querySelectorAll("button")],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}});
+}
 
 /* ================= concept pages: shown before every mission (except license tests) ================= */
 const M_=s=>`<bdi class="mono">${s}</bdi>`;
@@ -2683,8 +2908,8 @@ function mentorView(){
       <div class="card stat"><span class="muted">תקועים עכשיו</span><b class="mono" style="color:var(--bad)">${stuck.length}</b><span class="note">${stuck.map(r=>esc(r[0])).join(", ")||"אף אחד"}</span></div>
       <div class="card stat"><span class="muted">הכי הרבה נכשלים ב</span><b style="font-size:18px">${WN().hard}</b><span class="note">${WN().hardWhy}</span></div>
     </div>
-    <div class="tablebox"><table class="m"><thead><tr><th>תלמיד</th>${cols.map(c=>`<th>${c}</th>`).join("")}<th>XP</th><th>רישיון</th></tr></thead><tbody>
-    ${rows.map((r,i)=>`<tr><td><b>${esc(r[0])}</b></td>${MISSIONS.map(m=>`<td>${cell(r[1][m.id])}</td>`).join("")}<td class="mono">${r[2]}</td>
+    <div class="tablebox"><table class="m"><thead><tr><th>תלמיד</th>${cols.map(c=>`<th>${c}</th>`).join("")}<th>רמה</th><th>XP</th><th>רישיון</th></tr></thead><tbody>
+    ${rows.map((r,i)=>`<tr><td><b>${esc(r[0])}</b></td>${MISSIONS.map(m=>`<td>${cell(r[1][m.id])}</td>`).join("")}<td><span class="pill p-prog">${lvInfo(r[2]).n} · ${lvInfo(r[2]).title}</span></td><td class="mono">${r[2]}</td>
       <td>${r[1][licId]==="p"?`<button class="btn small" data-lic="${i}">אשר רישיון</button>`:`<span class="note">${r[1][licId]?"אושר":"עוד לא"}</span>`}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="note" style="margin:0">בגרסה האמיתית: נתונים מכל המכשירים, ייצוא לאקסל לסימון ב־AttendX, והוספת תלמיד עם קוד אישי.</p>
@@ -2703,7 +2928,7 @@ app.addEventListener("click",e=>{
   if(e.target.id==="allopen"){if(canMentor())S.all=e.target.checked;save();return}
   const lic=e.target.closest("[data-lic]");if(lic){lic.outerHTML='<span class="pill p-done">אושר</span>';toast("הרישיון אושר (בתצוגה בלבד)");return}
   if(e.target.id==="logout"){S.user=null;save();view="home";render();return}
-  if(e.target.id==="reset"){if(e.target.dataset.sure){S={user:S.user,xp:0,m:{}};save();render();toast("ההתקדמות אופסה")}else{e.target.dataset.sure="1";e.target.textContent="בטוח? לחץ שוב לאיפוס"}}
+  if(e.target.id==="reset"){if(e.target.dataset.sure){S={user:S.user,xp:0,m:{}};seenSet({lv:1,b:[]});LASTXP=0;save();render();toast("ההתקדמות אופסה")}else{e.target.dataset.sure="1";e.target.textContent="בטוח? לחץ שוב לאיפוס"}}
 });
 /* count a failed check as an attempt for the mentor view */
 const _check=check;
@@ -2715,15 +2940,16 @@ function accApply(){
   Object.keys(ACC.m||{}).forEach(id=>{const r=ACC.m[id]||{};m[id]={done:true,stars:r.stars||0,attempts:r.n||1}});
   Object.keys(ACC.lic||{}).forEach(id=>{m[id]=m[id]||{done:true,stars:0,attempts:1}});
   Object.keys(m).forEach(id=>{if(isLic(id))m[id].approved=!!(ACC.lic&&ACC.lic[id])});
-  S.m=m;S.xp=Object.values(m).reduce((a,r)=>a+(r.stars||0)*30+10,0);
+  S.m=m;S.xp=xpOf(m);
 }
 function accAfter(prev,st,shown){
   if(!ACC)return;const id=G.id;
-  const undo=()=>{if(prev&&prev.done)S.m[id]=prev;else delete S.m[id];S.xp=Object.values(S.m).reduce((a,r)=>a+(r.done?(r.stars||0)*30+10:0),0)};
+  const undo=()=>{if(prev&&prev.done)S.m[id]=prev;else delete S.m[id];S.xp=xpOf(S.m)};
   if(shown||!st){undo();return}
   let p;try{p=window.Y3211Sync.finish(id,st)}catch(e){p="offline"}
-  Promise.resolve(p).catch(()=>"offline").then(r=>{
-    if(r==="ok"){ACC.m=ACC.m||{};const o=ACC.m[id]||{};ACC.m[id]={stars:Math.max(st,o.stars||0),n:(o.n||0)+1};accApply();if(isLic(id)&&!S.m[id].approved)toast("נשמר. הרישיון ממתין לאישור מנטור")}
+  PENDING++;
+  Promise.resolve(p).catch(()=>"offline").then(r=>{PENDING=Math.max(0,PENDING-1);
+    if(r==="ok"){LBT=0;ACC.m=ACC.m||{};const o=ACC.m[id]||{};ACC.m[id]={stars:Math.max(st,o.stars||0),n:(o.n||0)+1};accApply();if(isLic(id)&&!S.m[id].approved)toast("נשמר. הרישיון ממתין לאישור מנטור")}
     else{undo();FX={};toast(r==="rejected"?"לא נשמר: המשימה נעולה או שהסתיימה מהר מדי":"אין חיבור, נסו שוב")}
     render()});
 }
