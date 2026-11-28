@@ -87,7 +87,8 @@ const t = he
   import { errText } from '../i18n/account';
   import { worldOf, isLicense } from '../data/worlds';
   import { xpOf, level, TITLES } from '../data/levels';
-  import { fixXp, listRanks } from '../scripts/account';
+  import { fixXp, listRanks, publishShop, readShop } from '../scripts/account';
+  import SHOP from '../data/shop.json';
   const root = document.getElementById('acc')!;
   const lang = root.dataset.lang as 'he' | 'en';
   const t = JSON.parse(root.dataset.t!);
@@ -143,7 +144,8 @@ const t = he
     // Keep saved XP and the leaderboard equal to the stars (older saves, renamed or disabled students). Runs in the background.
     for (const { m, p, xp } of rows) { if (!p) continue;
       const student = m.role === 'student' && !m.disabled, r = rk[m.uid];
-      if (p.xp !== xp || (student && (!r || r.xp !== xp || r.n !== m.name.split(' ')[0])) || (!student && r)) fixXp(m.uid, xp, m.name, student, !!r).catch(() => {}); }
+      const eq = p.eq || {}, sameEq = JSON.stringify(r?.eq || {}) === JSON.stringify(eq);
+      if (p.xp !== xp || (student && (!r || r.xp !== xp || r.n !== m.name.split(' ')[0] || !sameEq)) || (!student && r)) fixXp(m.uid, xp, m.name, student, !!r, eq).catch(() => {}); }
     if (!rows.length) { $('board').innerHTML = `<tr><td colspan="${worlds.length + 5}" class="acc-hint">${t.noone}</td></tr>`; return; }
     $('board').innerHTML = rows.map(({ m, p, xp }) => {
       const per: Record<string, { s: number; d: number }> = {}; let tot = 0, flags = 0; const lic: string[] = [];
@@ -172,9 +174,12 @@ const t = he
   async function pubCheck() {
     $('pub').hidden = false;
     const cur = await readMissions().catch(() => null);
-    if (!cur || JSON.stringify(cur.prev) !== JSON.stringify(MS.prev) || JSON.stringify(cur.min) !== JSON.stringify(MS.min)) $('pub-hint').textContent = t.pubneed;
+    const sh = await readShop().catch(() => null);
+    // compare with sorted keys (Firestore does not keep key order)
+    const canon = (v: any): string => v && typeof v === 'object' && !Array.isArray(v) ? '{' + Object.keys(v).sort().map(k => k + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+    if (!cur || !sh || canon(cur.prev) !== canon(MS.prev) || canon(cur.min) !== canon(MS.min) || canon(sh) !== canon(SHOP)) $('pub-hint').textContent = t.pubneed;
   }
-  $('pub-btn').addEventListener('click', async () => { await publishMissions(MS); $('pub-hint').textContent = t.pubok; });
+  $('pub-btn').addEventListener('click', async () => { await publishMissions(MS); await publishShop(SHOP); $('pub-hint').textContent = t.pubok; });
   $('board').addEventListener('click', async e => { const b = (e.target as HTMLElement).closest('[data-lic]') as HTMLElement | null;
     if (b) { e.stopPropagation();
       // Doherty: change the screen at once, save in the background, undo if the save fails
