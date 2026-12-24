@@ -466,6 +466,25 @@ button.sitem:active{transform:scale(.97)}
 .wronglist{margin:10px 0 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px}
 details.card summary{cursor:pointer}
 
+/* phones: bigger touch targets, more room for the drawings (guy 2026-12-24: must be really good on the phone) */
+@media (max-width:520px){
+  html body{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  html .tabbtn{min-height:42px;min-width:42px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+  html .brand{flex:none;min-height:42px;min-width:42px}
+  html .bar:has(.back) .site,html .bar:has(.back) [data-go="mentor"]{display:none} /* inside a world or mission: just "back" */
+  html .btn.small,html .chip{min-height:44px}
+  html .chip{min-width:44px}
+  html .wrap td .chips{display:grid!important;grid-template-columns:repeat(2,44px)!important;gap:6px}
+  html .wrap td .chips:has([data-inv]){grid-template-columns:1fr!important}
+  html .wrap td .chips .chip{min-width:44px!important;padding-inline:6px}
+  html [data-dec],html .btn.small{min-width:44px}
+  html input[type=range]{min-height:44px}
+  html .steps3 li{min-height:44px}
+  html .steps3 li button{min-height:40px;align-items:center;gap:8px}
+  html #lf .note a{display:inline-flex;align-items:center;min-height:44px}
+}
+html #lf .note a{color:var(--accent);font-weight:700}
+
 /* UX polish: next mission stands out, success pulses once, unlock crossfades, concept cards reveal in order */
 .mission.next{background:var(--accent-soft);border-radius:16px;padding-inline:10px;box-shadow:inset 0 0 0 2px var(--accent)}
 .mission.next .pill{background:var(--accent);color:#fff}
@@ -870,6 +889,7 @@ function dragWire(svg,terms,onTap,onConnect){
   const near=(q,skip)=>{let best=null,bd=30;terms().forEach(t=>{const d=Math.hypot(t.x-q.x,t.y-q.y);if(d<bd&&t.id!==skip){bd=d;best=t}});return best};
   svg.querySelectorAll(".term").forEach(el=>{
     el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onTap(el.dataset.t)}});
+    el.addEventListener("touchstart",e=>e.preventDefault(),{passive:false}); // touch-action has no effect inside an SVG: without this the phone scrolls the page and drops the wire
     el.addEventListener("pointerdown",e=>{
       if(G.phase==="win"||e.button>0)return;e.preventDefault();
       const id=el.dataset.t,a=terms().find(t=>t.id===id),start={x:e.clientX,y:e.clientY};let moved=false,line=null,hot=null;
@@ -1024,7 +1044,7 @@ const CAN={
       return `<rect class="comp" x="${x-56}" y="${y}" width="112" height="122" rx="18"/>
       <g class="dv"><circle cx="${x}" cy="${y+40}" r="20" fill="var(--ink)"/><circle cx="${x}" cy="${y+40}" r="13" fill="none" stroke="var(--comp)" stroke-width="2"/><path class="rotor" d="M${x} ${y+28}v24M${x-12} ${y+40}h24" stroke="var(--comp)" stroke-width="3"/></g>
       <text class="lbl" x="${x}" y="${y+80}" text-anchor="middle" style="font-size:11.5px">${t.name.replace("מנוע ","")}</text>
-      <g class="idtag ${idb}" data-id="${t.id}" tabindex="0" role="button" aria-label="מספר ID של ${t.name}"><rect x="${x-30}" y="${y+90}" width="60" height="22" rx="11"/><text x="${x}" y="${y+105}" text-anchor="middle">ID ${G.ids[t.id]}</text></g>`};
+      <g class="idtag ${idb}" data-id="${t.id}" tabindex="0" role="button" aria-label="מספר ID של ${t.name}"><path d="M${x-48} ${y+68}h96v50h-96z" fill="transparent"/><rect x="${x-30}" y="${y+90}" width="60" height="22" rx="11"/><text x="${x}" y="${y+105}" text-anchor="middle">ID ${G.ids[t.id]}</text></g>`};
     const tr=`<rect class="comp" x="150" y="490" width="100" height="44" rx="22"/><text class="tag" x="200" y="517" text-anchor="middle">120Ω</text>`;
     return rio+CAN.terms.filter(t=>t.id[0]==="K").map(motor).join("")+tr;
   },
@@ -2309,7 +2329,7 @@ PATHS.elec=[
 
 /* ---------- presentations: paste a link per lesson (Google Slides "publish to web" link, a PDF, or a page on the site) ---------- */
 const PRES={m1:"",m2:"",m3:"",ecrimp:"",can:"",esens:"",epower:"",eroute:"",insp:"",batt:"",ecare:"",efault:""};
-const hasDeck=id=>Object.prototype.hasOwnProperty.call(PRES,id);
+const hasDeck=id=>!!PRES[id]; // the presentation step shows up only once its link is filled in above
 function presUrl(u){ // Google Slides links become embeds
   const m=/docs\.google\.com\/presentation\/d\/([^/]+)/.exec(u);return m?`https://docs.google.com/presentation/d/${m[1]}/embed?start=false&loop=false`:u}
 function stepsBar(k){return `<ol class="steps3" aria-label="שלבי השיעור">${["מצגת","הסבר","משימה"].map((s,i)=>{const in_=`<span class="mono">${i<k?"✓":i+1}</span>${s}`;
@@ -3405,6 +3425,29 @@ const ST5={id:"st5",title:"מתי לטפס?",
   }};
 
 Object.assign(MODS,{s5:MOD_S5,mo4:MO4,me4:MOD_ME4,f4:MOD_F4,st5:ST5});
+
+/* ---- Phones: small labels inside drawings grow to a readable size, as long as they don't hit another label or leave the drawing ---- */
+(()=>{
+  const MIN=10,hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+  function fitSvg(svg){
+    const box=svg.getBoundingClientRect();if(!box.width)return;
+    const ts=[...svg.querySelectorAll("text")].filter(t=>t.textContent.trim()&&!t.dataset.fit);if(!ts.length)return;
+    const all=[...svg.querySelectorAll("text")].map(t=>[t,t.getBoundingClientRect()]);
+    ts.forEach(t=>{
+      t.dataset.fit=1;const m=t.getScreenCTM();if(!m)return;
+      const fs=parseFloat(getComputedStyle(t).fontSize),eff=fs*Math.hypot(m.a,m.b);if(eff>=MIN||eff<4)return;
+      const me=all.find(x=>x[0]===t),was=all.filter(x=>x!==me&&hit(x[1],me[1])),old=t.style.fontSize;
+      for(const k of [1,.6,.3]){
+        t.style.fontSize=(fs*(1+(Math.min(MIN/eff,1.6)-1)*k)).toFixed(2)+"px";
+        const r=t.getBoundingClientRect();
+        if(r.left>=box.left&&r.right<=box.right&&!all.some(x=>x!==me&&!was.includes(x)&&hit(x[1],r))){me[1]=r;return}
+      }
+      t.style.fontSize=old;
+    });
+  }
+  const run=()=>{if(innerWidth<=520)document.querySelectorAll("#app svg, .sheet svg").forEach(fitSvg)};
+  new MutationObserver(run).observe(document.body,{childList:true,subtree:true}); // runs before the next paint, so labels never jump
+})();
 
 /* ==== WORLDS END ==== */
 
