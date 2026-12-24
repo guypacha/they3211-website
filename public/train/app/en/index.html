@@ -475,7 +475,7 @@ details.card summary{cursor:pointer}
 @keyframes y3reveal{from{clip-path:inset(0 0 100% 0);transform:translateY(10px);opacity:.3}to{clip-path:inset(0 0 0 0);transform:none;opacity:1}}
 .win .stars svg{animation:y3pop .45s both}.win .stars svg:nth-child(2){animation-delay:.12s}.win .stars svg:nth-child(3){animation-delay:.24s}
 .mission.justdone .node{animation:y3pop .6s both}.mission.justopen .node{animation:y3unlock .55s .35s both}
-.learn .lcard{animation:y3reveal .5s both}.learn .lcard:nth-child(2){animation-delay:.12s}.learn .lcard:nth-child(3){animation-delay:.24s}.learn .lcard:nth-child(4){animation-delay:.36s}.learn .lcard:nth-child(n+5){animation-delay:.48s}
+/* learn cards show at once (guy 2026-12-15: missions must open instantly, no staged reveal) */
 #learned{min-height:52px;font-size:17px;padding-inline:26px}
 .tabbtn.back{min-height:40px;padding-inline:14px}
 .gamehead{view-transition-name:y3card}
@@ -700,15 +700,14 @@ function loginView(){
       <h1>Training Grounds</h1>
       <p class="muted">Everything you need to know to build a robot, in short missions. Start with electrical.</p></div>
     <form class="card" id="lf" style="display:grid;gap:14px">
-      <div class="field"><label for="ln">Your name</label><input id="ln" required maxlength="30" autocomplete="nickname" placeholder="e.g. Noa K."></div>
-      <div class="field"><label for="lp">Personal code (4 digits, from your mentor)</label><input id="lp" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="mono ltr" style="text-align:left" placeholder="1234"></div>
-      <button class="btn" type="submit">Log in</button>
-      <p class="note">Preview version: progress is saved on this device only. In the real version it is saved in the cloud and your mentor sees it.</p>
+      <div class="field"><label for="ln">Your name (optional)</label><input id="ln" maxlength="30" autocomplete="nickname" placeholder="e.g. Noa K."></div>
+      <button class="btn" type="submit">Start playing</button>
+      <p class="note">Without an account, progress is saved only on this device. <a href="../../../en/login/">Team members: log in</a></p>
     </form></section>`;
 }
 function bindLogin(){
   document.getElementById("lf").addEventListener("submit",e=>{e.preventDefault();
-    S.user={name:document.getElementById("ln").value.trim(),pin:document.getElementById("lp").value};save();view="home";render()});
+    S.user={name:document.getElementById("ln").value.trim()||"Guest"};save();view="home";render()});
 }
 function homeView(){
   return `<section style="display:flex;flex-direction:column;gap:6px;padding-top:8px">
@@ -2511,16 +2510,9 @@ const MO1={id:"mo1",title:"Gearbox builder",
     const A=G.r===1,opts=A?MO1.armR:MO1.driveR;
     const task=A?`An arm of <span class="mono">4</span> kg, length <span class="mono">0.5</span> m has to rise from level to vertical within <b class="mono">0.40</b> <b>s</b>. Current limit: <span class="mono">40A</span>.`
       :`The robot weighs <span class="mono">60</span> kg, wheels with diameter <span class="mono">4"</span>, Four motors limited to <span class="mono">60A</span>. It needs to cross <b class="mono">8</b> <b>m</b> within <b class="mono">2.0</b> <b>s</b>, and also push with a force of at least <b class="mono">500N</b>.`;
-    const R=G.run;let art;
-    if(!A){const x=R?R.pts[Math.min(R.k,R.pts.length-1)].x:0;
-      art=`<svg class="sim" viewBox="0 0 400 140" role="img" aria-label="The robot crosses the field"><rect x="0" y="30" width="400" height="80" rx="10" fill="var(--panel)"/>
-        ${[0,2,4,6,8].map(m=>`<line x1="${370-m*40}" x2="${370-m*40}" y1="30" y2="110" stroke="var(--line)"/><text class="m" x="${370-m*40}" y="128" text-anchor="middle">${m}m</text>`).join("")}
-        <g transform="translate(${370-x*40-36},48)"><rect width="36" height="44" rx="8" fill="var(--accent)"/><text x="18" y="27" text-anchor="middle" style="fill:#fff;font-size:10px">3211</text></g></svg>`}
-    else{const p=R?R.pts[Math.min(R.k,R.pts.length-1)]:{th:0,I:0};
-      art=`<svg class="sim" viewBox="0 0 400 320" role="img" aria-label="The arm rises">${armSvg(p.th)}<path d="M270 190 A150 150 0 0 0 120 40" fill="none" stroke="var(--line)" stroke-dasharray="4 6"/>
-        <text x="300" y="60" class="m">${(p.t||0).toFixed(2)}s</text><text x="300" y="80" class="m">${Math.round(p.I||0)}A</text></svg>`}
+    const R=G.run,art=`<div id="mo1art">${MO1.art(A,R)}</div>`;
     let res="",kv="";
-    if(R&&!R.playing){
+    if(R){
       if(!A)kv=`<div class="kv"><div class="${R.t<=2?"good":"bad"}"><span>Time to 8 m</span><b>${R.t.toFixed(2)}s</b></div><div class="${R.push>=500?"good":"bad"}"><span>Pushing force</span><b>${Math.round(R.push)}N</b></div><div><span>Top speed</span><b>${R.top.toFixed(2)} m/s</b></div></div>`;
       else kv=`<div class="kv"><div class="${R.ok&&R.t<=0.4?"good":"bad"}"><span>Time to vertical</span><b ${R.ok?"":`style="direction:rtl"`}>${R.ok?R.t.toFixed(2)+"s":"didn’t rise"}</b></div><div><span>Current to hold level</span><b>${R.hold.toFixed(0)}A</b></div></div>`;
       if(G.res==="ok")res=A?(G.phase==="win"?winHtml("The arm rises in time.")+`<p class="why">Ratio too small: the motor isn’t strong enough against gravity and the arm doesn’t rise. Ratio too big: strong but slow. There’s a range in the middle, and that’s where you pick. And because of the current limit, the ratio is what sets the force.</p>`:"")
@@ -2529,10 +2521,19 @@ const MO1={id:"mo1",title:"Gearbox builder",
     }
     return headHtml(MO1,"")+`<div class="card" style="display:flex;flex-direction:column;gap:12px"><span class="qcount">Stage ${G.r+1} of 2 · ${A?"Arm":"Drive"}</span>
       <p style="margin:0">${task}</p>
-      <div><p class="glabel">Gear ratio</p><div class="chips">${opts.map(g=>`<button class="chip" data-gr="${g}" aria-pressed="${G.g===g}" ${R&&R.playing||G.res==="ok"?"disabled":""}>${g}:1</button>`).join("")}</div></div>
+      <div><p class="glabel">Gear ratio</p><div class="chips">${opts.map(g=>`<button class="chip" data-gr="${g}" aria-pressed="${G.g===g}" ${G.res==="ok"?"disabled":""}>${g}:1</button>`).join("")}</div></div>
       ${art}${kv}
-      ${G.res!=="ok"?`<div class="row"><button class="btn" id="run" ${G.g&&!(R&&R.playing)?"":"disabled"}>${A?"Lift":"Drive"}</button></div>`:""}</div>${res}
+      ${G.res!=="ok"?`<div class="row"><button class="btn" id="run" ${G.g?"":"disabled"}>${A?"Lift":"Drive"}</button></div>`:""}</div>${res}
       <p class="note" style="margin:0">The calculation: a simple motor model (torque drops linearly with speed), 90% efficiency, and wheel friction 1.1.</p>`;
+  },
+  art(A,R){ // drawing only; redrawn alone each frame while the run plays
+    if(!A){const x=R?R.pts[Math.min(R.k,R.pts.length-1)].x:0;
+      return `<svg class="sim" viewBox="0 0 400 140" role="img" aria-label="The robot crosses the field"><rect x="0" y="30" width="400" height="80" rx="10" fill="var(--panel)"/>
+        ${[0,2,4,6,8].map(m=>`<line x1="${370-m*40}" x2="${370-m*40}" y1="30" y2="110" stroke="var(--line)"/><text class="m" x="${370-m*40}" y="128" text-anchor="middle">${m}m</text>`).join("")}
+        <g transform="translate(${370-x*40-36},48)"><rect width="36" height="44" rx="8" fill="var(--accent)"/><text x="18" y="27" text-anchor="middle" style="fill:#fff;font-size:10px">3211</text></g></svg>`}
+    else{const p=R?R.pts[Math.min(R.k,R.pts.length-1)]:{th:0,I:0};
+      return `<svg class="sim" viewBox="0 0 400 320" role="img" aria-label="The arm rises">${armSvg(p.th)}<path d="M270 190 A150 150 0 0 0 120 40" fill="none" stroke="var(--line)" stroke-dasharray="4 6"/>
+        <text x="300" y="60" class="m">${(p.t||0).toFixed(2)}s</text><text x="300" y="80" class="m">${Math.round(p.I||0)}A</text></svg>`}
   },
   explain(R,A){const e=[];
     if(!A){if(R.t>2)e.push({text:`<b>Too slow</b> (<span class="mono">${R.t.toFixed(2)}s</span>). At a ratio of ${G.g}:1 the wheels turn too slowly. Try a smaller ratio.`});
@@ -2542,13 +2543,15 @@ const MO1={id:"mo1",title:"Gearbox builder",
     return e},
   bind(){
     app.querySelectorAll("[data-gr]").forEach(b=>b.onclick=()=>{G.g=+b.dataset.gr;G.run=null;G.res=null;render()});
-    on("run",()=>{G.attempts++;const A=G.r===1;const R=A?armSim(G.g,40):driveSim(G.g,60);R.playing=true;R.k=0;G.run=R;G.res=null;
-      const ok=A?(R.ok&&R.t<=0.4):(R.t<=2&&R.push>=500);
-      loopAnim((t,reduce)=>{if(G.run!==R||view!=="game")return false;R.k=reduce?R.pts.length:Math.floor(t/(A?1.6:2.4)*R.pts.length);
-        if(R.k>=R.pts.length-1){R.k=R.pts.length-1;R.playing=false;G.res=ok?"ok":"no";if(ok&&A)award(starsFor(G.attempts-1,false),false);if(!ok)failAttempt();render();scrollTo_(".result,.win");return false}
-        render()})});
+    on("run",()=>{G.attempts++;const A=G.r===1;const R=A?armSim(G.g,40):driveSim(G.g,60);R.k=0;G.run=R;
+      const ok=A?(R.ok&&R.t<=0.4):(R.t<=2&&R.push>=500);G.res=ok?"ok":"no";
+      if(ok&&A)award(starsFor(G.attempts-1,false),false);if(!ok)failAttempt();
+      render();
+      const dur=Math.min(Math.max(R.t,0.6),2.5),n=R.pts.length; // real time, so the result is never waiting on the drawing
+      loopAnim((t,reduce)=>{if(G.run!==R||view!=="game")return false;const el=document.getElementById("mo1art");if(!el)return false;
+        R.k=reduce?n-1:Math.max(0,Math.min(n-1,Math.floor(t/dur*n)));el.innerHTML=MO1.art(A,R);if(R.k>=n-1){scrollTo_(".result,.win");return false}})});
     on("nextr",()=>{G.r=1;G.g=null;G.run=null;G.res=null;render();window.scrollTo(0,0)});
-    on("solve",()=>{G.g=G.r?75:6.75;const R=G.r?armSim(75,40):driveSim(6.75,60);R.playing=false;R.k=R.pts.length-1;G.run=R;G.res="ok";if(G.r)award(0,true);render()});
+    on("solve",()=>{G.g=G.r?75:6.75;const R=G.r?armSim(75,40):driveSim(6.75,60);R.k=R.pts.length-1;G.run=R;G.res="ok";if(G.r)award(0,true);render()});
   }};
 
 /* stator vs supply: per-drive-motor model over a 6 s scene: sprint, then push */
@@ -3447,7 +3450,7 @@ app.addEventListener("click",e=>{
   const go=e.target.closest("[data-go]");if(go){closeSheet();stopAnims();VT(()=>{if(go.dataset.stabGo)SHOPTAB=go.dataset.stabGo;view=go.dataset.go;render();window.scrollTo(0,0)});return}
   const wd=e.target.closest("[data-world]");if(wd){setWorld(wd.dataset.world);view="world";render();window.scrollTo(0,0);return}
   const mw=e.target.closest("[data-mw]");if(mw){setWorld(mw.dataset.mw);render();return}
-  const pl=e.target.closest("[data-play]");if(pl&&!pl.disabled){const w=worldOf(pl.dataset.play);if(w){setWorld(w);const m=MISSIONS.find(x=>x.id===pl.dataset.play);if(m&&m.play){stopAnims();const card=pl.classList.contains("mission")?pl:null;if(card)card.style.viewTransitionName="y3card";VT(()=>startGame(m.id))}}return}
+  const pl=e.target.closest("[data-play]");if(pl&&!pl.disabled){const w=worldOf(pl.dataset.play);if(w){setWorld(w);const m=MISSIONS.find(x=>x.id===pl.dataset.play);if(m&&m.play){stopAnims();startGame(m.id)}}return}
   if(e.target.id==="allopen"){if(canMentor())S.all=e.target.checked;save();return}
   const lic=e.target.closest("[data-lic]");if(lic){lic.outerHTML='<span class="pill p-done">Approved</span>';toast("License approved (preview only)");return}
   if(e.target.id==="logout"){S.user=null;save();view="home";render();return}

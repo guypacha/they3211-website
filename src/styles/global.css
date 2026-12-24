@@ -359,3 +359,7 @@ body::after{content:"";position:fixed;inset:0;z-index:15;background:rgba(5,10,18
 /* XP levels on the progress board */
 .acc-sort{display:flex;gap:6px}.acc-sort [aria-pressed="true"]{background:var(--blue,#4A9BD6);color:#fff;border-color:transparent}
 .acc-table .lvc{line-height:1.35}.acc-table .lvn{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--blue,#4A9BD6) 22%,transparent);font-weight:700;font-size:13px;margin-inline-end:4px}
+/* No photo yet: Photo.astro draws nothing, so the text takes the whole row. */
+.two:not(:has(> :nth-child(2))),.robot:not(:has(> :nth-child(2))){grid-template-columns:minmax(0,1fr)}
+.robot:not(:has(> :nth-child(2))){padding-block:28px}
+.seasons .nophoto{background:var(--bg2);border-radius:var(--r);padding:22px 24px}.seasons .nophoto b{margin-top:0}

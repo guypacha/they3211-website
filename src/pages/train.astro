@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { u } from '../lib';
+import { WORLDS } from '../data/worlds';
+import MISSIONS from '../data/missions.json';
 ---
 <Base title="מגרש האימונים" description="כך אנחנו מכשירים תלמידים חדשים: משימות קצרות ורישיונות.">
   <div class="w">
@@ -8,11 +10,10 @@ import { u } from '../lib';
       <p>כל נושא הוא עולם של משימות קצרות. על כל טעות מקבלים הסבר, על כל תשובה נכונה מקבלים נקודות, ובסוף כל עולם יש רישיון שמנטור מאשר בסדנה.</p></header>
     <section class="sec two">
       <ul class="list">
-        <li>חשמל וחיווט<span>פתוח</span></li><li>סדנה ראשונה<span>בקרוב</span></li><li>מנועים ותמסורות<span>בקרוב</span></li>
-        <li>קונספטים מכניים<span>בקרוב</span></li><li>הדפסה בתלת־ממד<span>בקרוב</span></li><li>אסטרטגיה<span>בקרוב</span></li>
+        {WORLDS.map(w => <li><bdi>{w.he}</bdi><span>{MISSIONS.paths[w.id].length} משימות</span></li>)}
       </ul>
       <div><h2 style="font-size:30px;margin:0 0 12px">נסו את משימת מסלול ההספק</h2>
-        <p style="color:var(--soft)">חברו סוללה, מפסק ראשי ולוח חלוקת חשמל, בחרו צבע ועובי לכל חוט, ובדקו אם הרובוט נדלק.</p>
+        <p style="color:var(--soft)">חברו סוללה, מפסק ראשי ולוח חלוקת חשמל, בחרו צבע ועובי לכל חוט, ובדקו אם הרובוט נדלק. לא צריך חשבון.</p>
         <a class="btn" href={u('/train/app/')}>כניסה למגרש האימונים</a></div>
     </section>
   </div>
