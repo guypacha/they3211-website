@@ -6,8 +6,8 @@ import { mentors } from '../data/people';
 const { lang = 'he' } = Astro.props as { lang?: 'he' | 'en' };
 const he = lang === 'he';
 const t = he
-  ? { title: 'המנטורים', desc: 'המנטורים של קבוצה 3211 מירוחם, ועל מה כל אחד אחראי.', lbl: 'המנטורים', h: 'האנשים שמלווים את הקבוצה.', p: 'מהנדסים, סטודנטים ובוגרי הקבוצה, שמגיעים לסדנה ארבע פעמים בשבוע. התלמידים מתכננים ובונים, ואנחנו עוזרים להם לעשות את זה נכון.', ph: 'תמונת מנטור', own: 'תחומי אחריות', cta: 'רוצים להצטרף כמנטורים?', ctap: 'אנחנו תמיד מחפשים מהנדסים, מתכנתים ואנשי עסקים שרוצים ללמד. כתבו לנו.', mail: 'כתבו לנו' }
-  : { title: 'Mentors', desc: 'The mentors of team 3211 from Yeruham, and what each one is responsible for.', lbl: 'Mentors', h: 'The people behind the team.', p: 'Engineers, students and team alumni who come to the workshop four times a week. The students design and build, and we help them do it right.', ph: 'Mentor photo', own: 'Responsible for', cta: 'Want to mentor with us?', ctap: 'We are always looking for engineers, programmers and business people who want to teach. Write to us.', mail: 'Write to us' };
+  ? { title: 'המנטורים', desc: 'המנטורים של קבוצה 3211 מירוחם, ועל מה כל אחד אחראי.', lbl: 'המנטורים', h: 'האנשים שמלווים את הקבוצה.', p: 'מהנדסים, סטודנטים ובוגרי הקבוצה, שמגיעים לסדנה ארבע פעמים בשבוע. התלמידים מתכננים ובונים, ואנחנו עוזרים להם לעשות את זה נכון.', own: 'תחומי אחריות', cta: 'רוצים להצטרף כמנטורים?', ctap: 'אנחנו תמיד מחפשים מהנדסים, מתכנתים ואנשי עסקים שרוצים ללמד. כתבו לנו.', mail: 'כתבו לנו' }
+  : { title: 'Mentors', desc: 'The mentors of team 3211 from Yeruham, and what each one is responsible for.', lbl: 'Mentors', h: 'The people behind the team.', p: 'Engineers, students and team alumni who come to the workshop four times a week. The students design and build, and we help them do it right.', own: 'Responsible for', cta: 'Want to mentor with us?', ctap: 'We are always looking for engineers, programmers and business people who want to teach. Write to us.', mail: 'Write to us' };
 ---
 <Base title={t.title} description={t.desc} lang={lang}>
   <div class="w">
@@ -15,7 +15,7 @@ const t = he
     <ul class="mentors">
       {mentors.map(m => (
         <li class="mn rv">
-          <Photo src={m.photo} alt={m.name[lang]} ratio="4/5" label={t.ph} class="mn-ph" />
+          <Photo src={m.photo} alt={m.name[lang]} ratio="4/5" class="mn-ph" />
           <div class="mn-b">
             <span class="lbl acc">{m.role[lang]}</span>
             <h2>{m.name[lang]}</h2>

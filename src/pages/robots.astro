@@ -3,7 +3,9 @@ import Base from '../layouts/Base.astro';
 import Timeline from '../components/Timeline.astro';
 import Photo from '../components/Photo.astro';
 import { getCollection, render } from 'astro:content';
-const robots = (await getCollection('robots')).sort((a, b) => b.data.year - a.data.year);
+import { filled } from '../lib';
+// A season gets its own block once it has a photo, a name, a text or a code link.
+const robots = (await getCollection('robots')).filter(r => r.data.photo || filled(r.data.name) || filled(r.body) || r.data.code).sort((a, b) => b.data.year - a.data.year);
 const items = await Promise.all(robots.map(async r => ({ r, Content: (await render(r)).Content })));
 ---
 <Base title="רובוטים" description="כל הרובוטים של קבוצה 3211 מירוחם, לפי עונה.">
@@ -12,12 +14,12 @@ const items = await Promise.all(robots.map(async r => ({ r, Content: (await rend
     <Timeline />
     {items.map(({ r, Content }) => (
       <article class="robot" id={`y${r.data.year}`}>
-        <Photo src={r.data.photo} alt={`הרובוט של ${r.data.year}`} ratio="4/5" label="תמונת רובוט" />
+        <Photo src={r.data.photo} alt={`הרובוט של ${r.data.year}`} ratio="4/5" />
         <div>
-          <span class="m">{r.data.year} · {r.data.game}</span>
-          <h2>{r.data.name}</h2>
+          <span class="m">{r.data.year}{filled(r.data.name) && ` · ${r.data.game}`}</span>
+          <h2>{filled(r.data.name) ? r.data.name : <bdi>{r.data.game}</bdi>}</h2>
           {r.data.mechanisms.length > 0 && <ul class="chips">{r.data.mechanisms.map(m => <li>{m}</li>)}</ul>}
-          <div class="prose"><Content /></div>
+          {filled(r.body) && <div class="prose"><Content /></div>}
           {r.data.results.length > 0 && <ul class="list">{r.data.results.map(x => <li>{x}</li>)}</ul>}
           {r.data.code && <p><a class="link" href={r.data.code} rel="noopener">לקוד של העונה ↗</a></p>}
         </div>

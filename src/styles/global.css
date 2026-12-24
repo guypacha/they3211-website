@@ -359,3 +359,27 @@ body::after{content:"";position:fixed;inset:0;z-index:15;background:rgba(5,10,18
 /* XP levels on the progress board */
 .acc-sort{display:flex;gap:6px}.acc-sort [aria-pressed="true"]{background:var(--blue,#4A9BD6);color:#fff;border-color:transparent}
 .acc-table .lvc{line-height:1.35}.acc-table .lvn{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--blue,#4A9BD6) 22%,transparent);font-weight:700;font-size:13px;margin-inline-end:4px}
+/* No photo yet: Photo.astro draws nothing, so the text takes the whole row. */
+.two:not(:has(> :nth-child(2))),.robot:not(:has(> :nth-child(2))){grid-template-columns:minmax(0,1fr)}
+.robot:not(:has(> :nth-child(2))){padding-block:28px}
+.seasons .nophoto{background:var(--bg2);border-radius:var(--r);padding:22px 24px}.seasons .nophoto b{margin-top:0}
+
+/* ===== Phones: the whole bar fits, full-size touch targets, less empty space, no zoom when a field is tapped ===== */
+nav .w > a:first-child{flex:none}
+@media(max-width:520px){
+  nav .w{gap:6px;padding-inline:14px 6px}
+  nav .w > a:first-child{display:flex;align-items:center;min-height:44px}
+  nav .right{gap:2px}
+  nav .lang{min-width:40px;display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:0}
+  nav .theme,nav .login{width:40px;height:44px}
+  nav .join{min-height:42px;padding:0 14px;margin-inline:4px}
+  .inner .page-head{padding-top:40px;padding-bottom:84px}
+  .page-head p{font-size:17px}
+  .sec{padding-block:52px 16px}
+  .link{min-height:44px;background-position:0 calc(100% - 6px)}
+  .faq summary{min-height:56px}
+  footer .w > div > a{min-height:44px;display:flex;align-items:center}
+  .acc-x,.acc-forgot{min-height:44px}
+  form.f input,form.f textarea,form.f select{font-size:16px}
+}
+@media(max-width:350px){nav .join{display:none}} /* very small phones: "Join" is also on the home page and in the footer */

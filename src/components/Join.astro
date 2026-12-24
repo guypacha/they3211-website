@@ -1,7 +1,7 @@
 ---
 // Join page in both languages: sign-up form (sent to the team email through FormSubmit) and a parents' FAQ.
 import Base from '../layouts/Base.astro';
-import { CONTACT, u, type Lang } from '../lib';
+import { CONTACT, u, filled, type Lang } from '../lib';
 interface Props { lang?: Lang }
 const { lang = 'he' } = Astro.props;
 const en = lang === 'en';
@@ -71,7 +71,7 @@ const t = en ? {
         <p style="color:var(--soft)">{t.orTry} <a class="link" href={L('/train')}>{t.tryA} {en ? '→' : '←'}</a></p>
       </div>
       <div><h2 style="font-size:28px;margin:0 0 16px">{t.faqH}</h2>
-        <div class="faq">{t.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div></div>
+        <div class="faq">{t.faq.filter(([, a]) => filled(a)).map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div></div>
     </section>
   </div>
 </Base>

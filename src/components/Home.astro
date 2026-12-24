@@ -2,17 +2,16 @@
 import Base from '../layouts/Base.astro';
 import Photo from './Photo.astro';
 import { getCollection } from 'astro:content';
-import { u } from '../lib';
+import { u, filled } from '../lib';
 interface Props { lang?: 'he' | 'en' }
 const { lang = 'he' } = Astro.props;
 const en = lang === 'en';
 const L = (p: string) => u((en ? '/en' : '') + p);
 const robots = (await getCollection('robots')).sort((a, b) => b.data.year - a.data.year).slice(0, 4);
-// Sponsors strip: add logos to public/assets/partners and list them here; the strip scrolls on its own.
+// Sponsors strip: add logos to public/assets/partners and list them here; from 5 logos on, the strip scrolls on its own.
 const sponsors: { src?: string; he: string; en: string }[] = [
   { src: '/assets/partners/yeruham.png', he: 'המועצה המקומית ירוחם', en: 'Yeruham Local Council' },
   { src: '/assets/partners/science-center.png', he: 'מרכז מדעים ירוחם', en: 'Yeruham Science Center' },
-  { he: '[לוגו]', en: '[logo]' }, { he: '[לוגו]', en: '[logo]' }, { he: '[לוגו]', en: '[logo]' }, { he: '[לוגו]', en: '[logo]' },
 ];
 // Hero slideshow: put photos in public/photos and set src, e.g. '/photos/hero-1.jpg'.
 const slides: { src?: string; he: string; en: string }[] = [
@@ -27,7 +26,7 @@ const HE = {
   lead: '<bdi>The Y Team</bdi> היא קבוצת הרובוטיקה של תלמידי ירוחם, שנוסדה בשנת 2009 ומתחרה בליגת <bdi>FRC</bdi> מאז 2010. עשרים תלמידים, שישה מנטורים ורובוט חדש בכל עונה.',
   join: 'הצטרפו לקבוצה', support: 'תמכו בנו',
   f1: 'שנת הקמה', f2: 'תלמידים מכיתות ט׳ עד י״ב', f3: 'מנטורים', f4: 'מספר המחסן של הסדנה',
-  robots: 'הרובוטים', allRobots: 'כל הרובוטים', robotOf: 'הרובוט של', robotPh: 'תמונת רובוט',
+  robots: 'הרובוטים', allRobots: 'כל הרובוטים', robotOf: 'הרובוט של',
   p1l: 'לתלמידים ולהורים', p1h: 'הצטרפו לקבוצה', p1p: 'כיתות ט׳ עד י״ב מכל בתי הספר בירוחם. ההרשמה נפתחת במאי ובאוקטובר, ולא צריך ניסיון.', p1a: 'איך מצטרפים',
   p2l: 'לחברות ולתורמים', p2h: 'תמכו בנו', p2p: 'התמיכה שלכם קונה ציוד, מממנת נסיעות ותחרויות ומשפצת את הסדנה שלנו.', p2a: 'איך תומכים',
   p3l: 'לחברי הקבוצה', p3h: 'מגרש האימונים', p3p: 'כאן תלמידים חדשים לומדים חשמל, מכניקה ואסטרטגיה דרך משימות קצרות, ובסוף כל נושא מקבלים רישיון.', p3a: 'לנסות משימה',
@@ -43,7 +42,7 @@ const EN: typeof HE = {
   lead: 'The Y Team is the robotics team of high school students in Yeruham, in the Negev desert, founded in 2009 and competing in FRC since 2010. Twenty students, six mentors and a new robot every season.',
   join: 'Join the team', support: 'Support us',
   f1: 'Founded', f2: 'Students, grades 9 to 12', f3: 'Mentors', f4: 'Our workshop warehouse',
-  robots: 'The robots', allRobots: 'All robots', robotOf: 'Robot of', robotPh: 'Robot photo',
+  robots: 'The robots', allRobots: 'All robots', robotOf: 'Robot of',
   p1l: 'Students and parents', p1h: 'Join the team', p1p: 'Grades 9 to 12 from every school in Yeruham. Registration opens in May and October, and no experience is needed.', p1a: 'How to join',
   p2l: 'Companies and donors', p2h: 'Support us', p2p: 'Your support buys parts, pays for travel and competitions, and renovates our workshop.', p2a: 'How to support',
   p3l: 'Team members', p3h: 'Training ground', p3p: 'New students learn electrical, mechanical and strategy through short missions, with a license at the end of each topic.', p3a: 'Try a mission',
@@ -53,17 +52,18 @@ const EN: typeof HE = {
   th: 'Thank you to our supporters', thj: 'Join them', thl: 'Our supporters',
 };
 const t = en ? EN : HE;
-// Only real photos rotate. Until there are two, show one slide and no dots.
-const live = slides.some(s => s.src) ? slides.filter(s => s.src) : slides.slice(0, 1);
+// Only real photos are shown; with none, the desert scene stands on its own.
+const live = slides.filter(s => s.src);
+const scroll = sponsors.length > 4;
 ---
 <Base title={t.title} description={t.desc} lang={lang} alt={en ? "/" : "/en"}>
   <header class="h2g photo">
-    <div class="slides" aria-roledescription={en ? "carousel" : "מצגת"} aria-label={t.slidesLbl}>
+    {live.length > 0 && <div class="slides" aria-roledescription={en ? "carousel" : "מצגת"} aria-label={t.slidesLbl}>
       {live.map((sl, i) => (
         <div class={`slide${i === 0 ? ' on' : ''}`} aria-hidden={i === 0 ? 'false' : 'true'}>
-          {sl.src ? <img src={u(sl.src)} alt={sl[lang]} /> : <span class="ph" style="align-items:start;padding-top:22%">{sl[lang]}</span>}
+          <img src={u(sl.src!)} alt={sl[lang]} />
         </div>))}
-    </div>
+    </div>}
     {live.length > 1 && <div class="dots" role="group" aria-label={t.dotsLbl}>
       {live.map((_, i) => <button type="button" aria-label={`${t.dot} ${i + 1}`} aria-pressed={i === 0 ? 'true' : 'false'} data-i={i}></button>)}
     </div>}
@@ -106,9 +106,9 @@ const live = slides.some(s => s.src) ? slides.filter(s => s.src) : slides.slice(
       <div class="head"><h2>{t.robots}</h2><a class="link q" href={L('/robots')}>{t.allRobots} {t.arrow}</a></div>
       <div class="seasons">
         {robots.map(r => (
-          <a href={L('/robots') + '#y' + r.data.year}>
-            <Photo src={r.data.photo} alt={`${t.robotOf} ${r.data.year}`} ratio="4/5" label={t.robotPh} />
-            <b>{en ? r.data.name.replace("[שם הרובוט]", "[robot name]") : r.data.name}</b><span class="m">{r.data.year} · {r.data.game}</span>
+          <a class={r.data.photo ? undefined : 'nophoto'} href={L('/robots') + (r.data.photo || filled(r.data.name) || r.data.code ? '#y' : '#s') + r.data.year}>
+            <Photo src={r.data.photo} alt={`${t.robotOf} ${r.data.year}`} ratio="4/5" />
+            <b>{filled(r.data.name) ? r.data.name : <bdi>{r.data.game}</bdi>}</b><span class="m">{r.data.year}{filled(r.data.name) && ` · ${r.data.game}`}</span>
           </a>))}
       </div>
     </section>
@@ -130,8 +130,8 @@ const live = slides.some(s => s.src) ? slides.filter(s => s.src) : slides.slice(
 
   </div>
   <section class="band band-light" style="margin-top:72px;margin-bottom:24px"><div class="w"><section class="sec" style="padding-top:72px"><div class="head"><h2>{t.th}</h2><a class="link q" href={L('/support')}>{t.thj} {t.arrow}</a></div>
-      <div class="marquee" aria-label={t.thl}><div class="mq-track">
-        {[0, 1].map(copy => (
+      <div class:list={['marquee', { fixed: !scroll }]} aria-label={t.thl}><div class="mq-track">
+        {(scroll ? [0, 1] : [0]).map(copy => (
           <ul class="mq-set" aria-hidden={copy === 1 ? 'true' : undefined}>
             {sponsors.map(sp => <li class={sp.src ? 'logo' : ''}>{sp.src ? <img src={u(sp.src)} alt={copy ? '' : sp[lang]} height="56" loading="lazy" /> : sp[lang]}</li>)}
           </ul>))}
@@ -221,6 +221,7 @@ const live = slides.some(s => s.src) ? slides.filter(s => s.src) : slides.slice(
 @keyframes shimmer{from{opacity:.35;rx:38}to{opacity:.7;rx:42}}
 .marquee{overflow:hidden;direction:ltr;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .mq-track{display:flex;width:max-content;animation:mq 32s linear infinite}
+.marquee.fixed{-webkit-mask:none;mask:none}.fixed .mq-track{animation:none;width:auto;justify-content:center}.fixed .mq-set{flex-wrap:wrap;justify-content:center}
 .marquee:hover .mq-track{animation-play-state:paused}
 .mq-set{display:flex;gap:20px;padding:0 10px 0 10px;margin:0;list-style:none}
 .mq-set li{background:var(--card);border-radius:999px;padding:14px 26px;display:flex;align-items:center;min-height:76px;color:var(--dim);white-space:nowrap}

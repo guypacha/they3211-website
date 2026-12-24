@@ -1,6 +1,8 @@
 // Prefix internal links with the deploy base ("/" or "/website/").
 export const u = (p: string) => (import.meta.env.BASE_URL.replace(/\/$/, '') + '/' + p.replace(/^\//, '')).replace(/\/+$/, '') || '/';
 export type Lang = 'he' | 'en';
+// Text still in [square brackets] is waiting for the team's content: pages hide it until it is replaced.
+export const filled = (s?: string) => !!s?.trim() && !/^\s*\[.*\]\s*$/s.test(s);
 // Top menu: three choices only (Hick's law). "Team" opens its own pages.
 export const NAV: { href: string; he: string; en: string; sub?: { href: string; he: string; en: string }[] }[] = [
   { href: '/team', he: 'הקבוצה', en: 'Team', sub: [

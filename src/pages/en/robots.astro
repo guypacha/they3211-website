@@ -3,7 +3,8 @@ import Base from '../../layouts/Base.astro';
 import Timeline from '../../components/Timeline.astro';
 import Photo from '../../components/Photo.astro';
 import { getCollection } from 'astro:content';
-const robots = (await getCollection('robots')).sort((a, b) => b.data.year - a.data.year);
+import { filled } from '../../lib';
+const robots = (await getCollection('robots')).filter(r => r.data.photo || filled(r.data.name) || r.data.code).sort((a, b) => b.data.year - a.data.year);
 ---
 <Base title="Robots" description="Every robot of team 3211 from Yeruham, by season." lang="en">
   <div class="w">
@@ -11,11 +12,10 @@ const robots = (await getCollection('robots')).sort((a, b) => b.data.year - a.da
     <Timeline lang="en" />
     {robots.map(r => (
       <article class="robot" id={`y${r.data.year}`}>
-        <Photo src={r.data.photo} alt={`Robot of ${r.data.year}`} ratio="4/5" label="Robot photo" />
+        <Photo src={r.data.photo} alt={`Robot of ${r.data.year}`} ratio="4/5" />
         <div>
-          <span class="m">{r.data.year} · {r.data.game}</span>
-          <h2>{r.data.name.replace('[שם הרובוט]', '[Robot name]')}</h2>
-          <div class="prose"><p>[A few sentences about the robot and the season. Waiting for content.]</p></div>
+          <span class="m">{r.data.year}{filled(r.data.name) && ` · ${r.data.game}`}</span>
+          <h2>{filled(r.data.name) ? r.data.name : r.data.game}</h2>
           {r.data.code && <p><a class="link" href={r.data.code} rel="noopener">Season code ↗</a></p>}
         </div>
       </article>))}
