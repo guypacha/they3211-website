@@ -6,8 +6,18 @@ import MISSIONS from '../../data/missions.json';
 ---
 <Base title="Training ground" description="How we train new students: short missions and licenses." lang="en">
   <div class="w">
-    <header class="page-head"><span class="lbl">How we train students</span><h1>Learning to build robots through missions, not slides.</h1>
+    <header class="page-head"><span class="lbl">How we train students</span><h1>Learning to build robots through missions.</h1>
       <p>Every topic is a world of short missions. Every mistake gets an explanation, every right answer earns points, and each world ends with a license that a mentor signs off in the workshop.</p></header>
+    <section class="sec two">
+      <div><span class="lbl">New</span><h2 style="font-size:30px;margin:6px 0 12px">Electrical course</h2>
+        <p style="color:var(--soft)">Starts from zero. Every lesson has short slides, an explanation and a mission, and every level ends with a test and a workshop task next to a mentor. In Hebrew only for now.</p>
+        <a class="btn" href={u('/train/electrical/')}>Open the course (Hebrew)</a></div>
+      <ul class="list">
+        <li><bdi>Level 1: basics</bdi><span>6 lessons and a test</span></li>
+        <li><bdi>Level 2: robot systems</bdi><span>5 lessons and a test</span></li>
+        <li><bdi>Level 3: competition ready</bdi><span>soon</span></li>
+      </ul>
+    </section>
     <section class="sec two">
       <ul class="list">
         {WORLDS.map(w => <li><bdi>{w.en}</bdi><span>{MISSIONS.paths[w.id].length} missions</span></li>)}

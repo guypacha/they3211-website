@@ -6,8 +6,18 @@ import MISSIONS from '../data/missions.json';
 ---
 <Base title="מגרש האימונים" description="כך אנחנו מכשירים תלמידים חדשים: משימות קצרות ורישיונות.">
   <div class="w">
-    <header class="page-head"><span class="lbl">איך אנחנו מכשירים תלמידים</span><h1>לומדים לבנות רובוט דרך משימות, לא מצגות.</h1>
+    <header class="page-head"><span class="lbl">איך אנחנו מכשירים תלמידים</span><h1>לומדים לבנות רובוט דרך משימות.</h1>
       <p>כל נושא הוא עולם של משימות קצרות. על כל טעות מקבלים הסבר, על כל תשובה נכונה מקבלים נקודות, ובסוף כל עולם יש רישיון שמנטור מאשר בסדנה.</p></header>
+    <section class="sec two">
+      <div><span class="lbl">חדש</span><h2 style="font-size:30px;margin:6px 0 12px">קורס חשמל</h2>
+        <p style="color:var(--soft)">מתחילים מאפס, גם בלי ידע קודם. בכל שיעור יש מצגת קצרה, הסבר ומשימה, ובסוף כל שלב מבחן ומשימה בסדנה ליד מנטור. עובד גם בטלפון.</p>
+        <a class="btn" href={u('/train/electrical/')}>לקורס החשמל</a></div>
+      <ul class="list">
+        <li><bdi>שלב 1: יסודות</bdi><span>6 שיעורים ומבחן</span></li>
+        <li><bdi>שלב 2: מערכות הרובוט</bdi><span>5 שיעורים ומבחן</span></li>
+        <li><bdi>שלב 3: מוכנים לתחרות</bdi><span>בקרוב</span></li>
+      </ul>
+    </section>
     <section class="sec two">
       <ul class="list">
         {WORLDS.map(w => <li><bdi>{w.he}</bdi><span>{MISSIONS.paths[w.id].length} משימות</span></li>)}

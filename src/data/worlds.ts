@@ -8,7 +8,10 @@ export const WORLDS = [
   { id: 'fdm', he: 'הדפסת FDM', en: 'FDM printing' },
   { id: 'strat', he: 'אסטרטגיה', en: 'Strategy' },
 ] as const;
+// Courses are separate pages (/train/<page>); their ids are listed in missions.json under this world.
+export const COURSES = [{ id: 'course', he: 'קורס חשמל', en: 'Electrical course' }] as const;
 export function worldOf(id: string): string {
+  if (/^ec_/.test(id)) return 'course';
   if (/^st/.test(id)) return 'strat';
   if (/^(s\d|slic$)/.test(id)) return 'shop';
   if (/^mo/.test(id)) return 'motor';

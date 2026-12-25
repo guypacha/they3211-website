@@ -383,3 +383,9 @@ nav .w > a:first-child{flex:none}
   form.f input,form.f textarea,form.f select{font-size:16px}
 }
 @media(max-width:350px){nav .join{display:none}} /* very small phones: "Join" is also on the home page and in the footer */
+
+.wschk{margin:6px 0 10px;font-size:14px;color:var(--soft);max-width:300px;white-space:normal}.wschk summary{cursor:pointer;min-height:32px;display:list-item;padding:4px 0}.wschk ul{margin:0;padding-inline-start:18px}
+.waits{margin:0 0 22px}.waits h3{margin:0 0 10px;font-size:18px}.waits ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.waits>ul>li{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;border:1px solid var(--line);border-radius:18px}
+.waits>ul>li>div{display:grid;gap:2px;min-width:0}.waits .btn{flex:none}.waits .wschk{margin:4px 0 0;max-width:none}.waits .wschk ul{list-style:disc;display:block}
+.waits .wschk ul{padding-inline-start:18px}

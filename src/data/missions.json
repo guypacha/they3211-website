@@ -60,6 +60,21 @@
    "p3",
    "p4",
    "plic"
+  ],
+  "course": [
+   "ec_esafe",
+   "ec_eohm",
+   "ec_efluke",
+   "ec_m1",
+   "ec_m2",
+   "ec_ecrimp",
+   "ec_elt1",
+   "ec_emotors",
+   "ec_can",
+   "ec_esens",
+   "ec_epower",
+   "ec_eroute",
+   "ec_elt2"
   ]
  },
  "prev": {
@@ -109,7 +124,22 @@
   "p2": "p1",
   "p3": "p2",
   "p4": "p3",
-  "plic": "p4"
+  "plic": "p4",
+  "ec_esafe": "",
+  "ec_eohm": "ec_esafe",
+  "ec_efluke": "ec_eohm",
+  "ec_m1": "ec_efluke",
+  "ec_m2": "ec_m1",
+  "ec_ecrimp": "ec_m2",
+  "ec_elt1": "ec_ecrimp",
+  "ec_emotors": "ec_elt1",
+  "ec_can": "ec_emotors",
+  "ec_esens": "ec_can",
+  "ec_epower": "ec_esens",
+  "ec_eroute": "ec_epower",
+  "ec_elt2": "ec_eroute",
+  "ec_ws1": "",
+  "ec_ws2": ""
  },
  "world": {
   "m1": "elec",
@@ -158,7 +188,22 @@
   "p2": "prog",
   "p3": "prog",
   "p4": "prog",
-  "plic": "prog"
+  "plic": "prog",
+  "ec_esafe": "course",
+  "ec_eohm": "course",
+  "ec_efluke": "course",
+  "ec_m1": "course",
+  "ec_m2": "course",
+  "ec_ecrimp": "course",
+  "ec_elt1": "course",
+  "ec_emotors": "course",
+  "ec_can": "course",
+  "ec_esens": "course",
+  "ec_epower": "course",
+  "ec_eroute": "course",
+  "ec_elt2": "course",
+  "ec_ws1": "course",
+  "ec_ws2": "course"
  },
  "lic": {
   "lic": true,
@@ -167,7 +212,9 @@
   "melic": true,
   "flic": true,
   "stlic": true,
-  "plic": true
+  "plic": true,
+  "ec_ws1": true,
+  "ec_ws2": true
  },
  "min": {
   "m1": 15,
@@ -216,6 +263,21 @@
   "p2": 15,
   "p3": 15,
   "p4": 15,
-  "plic": 45
+  "plic": 45,
+  "ec_esafe": 15,
+  "ec_eohm": 15,
+  "ec_efluke": 15,
+  "ec_m1": 15,
+  "ec_m2": 15,
+  "ec_ecrimp": 15,
+  "ec_elt1": 15,
+  "ec_emotors": 15,
+  "ec_can": 15,
+  "ec_esens": 15,
+  "ec_epower": 15,
+  "ec_eroute": 15,
+  "ec_elt2": 15,
+  "ec_ws1": 0,
+  "ec_ws2": 0
  }
 }

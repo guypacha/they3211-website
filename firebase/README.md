@@ -63,3 +63,7 @@ Data (Firestore): `users/{uid}` (username, name, role, disabled), `usernames/{us
 - `config/shop` (prices, refunds, box price, odds, items per rarity, free base items) is published by an admin with the same "Update mission list" button. It comes from the playground's `SHOPCFG()` via `node scripts/extract-missions.cjs` → `src/data/shop.json`.
 - `progress/{uid}` gains `inv` (owned items), `spent`, `boxes` (boxes opened), `free` (free boxes used), `eq` (outfit), `op`/`item` (last shop action).
 - The rules check each buy (price, enough coins, not owned yet), each box (item = sha256 of `uid:boxNumber`, same formula as the page, so it cannot be re-rolled; a duplicate refunds coins instead), one free box per level, and that the outfit only uses owned items. The leaderboard row must show the same outfit.
+
+Electrical course (`/train/electrical`): lessons are saved in the same progress doc as `ec_<id>`. A workshop task is
+saved as `ec_ws<level>` when the student asks for approval, and a mentor approves it on "My account" like a license.
+Until an admin presses "Update mission list" after a new course version, the course keeps progress on the device only.
