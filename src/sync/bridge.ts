@@ -1,6 +1,8 @@
-// Training-ground account bridge, loaded by /train/app (both languages) as /train/sync.js.
+// Training-ground account bridge, loaded by /train/app (both languages) and /train/electrical as /train/sync.js.
+// The electrical course saves its lessons as ec_<id>, so they never mix with the playground's missions.
 // Exposes window.Y3211Sync for the app:
-//   ready:  Promise<null | { name, role, m: {id: {stars, n}}, lic: {id: true} }>   null = guest, play locally
+//   ready:  Promise<null | { name, role, m: {id: {stars, n}}, lic: {id: true}, open: [ids] }>   null = guest, play locally
+//           open = every mission id the rules accept (the list an admin published)
 //   start(id):          stamp "mission opened" on the server (needed before finish)
 //   finish(id, stars):  save a finished mission; the security rules accept it only if it is
 //                       unlocked, took at least the minimum time, and has 1-3 stars. -> 'ok' | 'rejected' | 'offline'
@@ -18,7 +20,7 @@ import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc,
 declare const __CFG__: { apiKey: string; authDomain: string; projectId: string; appId: string; emulator: boolean };
 type Entry = { stars: number; n: number; at?: Timestamp; s?: Timestamp };
 type Eq = Record<string, string>;
-type State = { name: string; role: string; m: Record<string, Entry>; lic: Record<string, unknown>; xp: number;
+type State = { name: string; role: string; open: string[]; m: Record<string, Entry>; lic: Record<string, unknown>; xp: number;
   inv: Record<string, boolean>; spent: number; boxes: number; free: number; eq: Eq };
 type Shop = { price: Record<string, number>; refund: Record<string, number>; box: number; odds: number[]; tiers: Record<string, string[]>; base: string[] };
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -145,7 +147,7 @@ else {
       if (!pr.exists()) { await setDoc(ref, { m: {}, lic: {}, updatedAt: serverTimestamp() }); pr = await getDoc(ref); }
       const d = pr.data()!;
       uid = u.uid;
-      state = { name: p.data().name, role: p.data().role, m: d.m || {}, lic: d.lic || {}, xp: typeof d.xp === 'number' ? d.xp : 0,
+      state = { name: p.data().name, role: p.data().role, open: Object.keys(cfgDoc.data()!.prev || {}), m: d.m || {}, lic: d.lic || {}, xp: typeof d.xp === 'number' ? d.xp : 0,
         inv: d.inv || {}, spent: d.spent || 0, boxes: d.boxes || 0, free: d.free || 0, eq: d.eq || {} };
       resolveReady(state);
     } catch { resolveReady(null); }
