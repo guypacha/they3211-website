@@ -546,11 +546,12 @@ details.card summary{cursor:pointer}
 .ptab{width:100%;overflow-x:auto}.ptab table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:15px;color:#0B2A45}.ptab th{font-size:13px;font-weight:700;color:#4C5D70;padding:0 4px;text-align:center}
 .ptab td{background:#fff;padding:11px 5px;text-align:center}.ptab td:first-child{border-radius:0 9px 9px 0}.ptab td:last-child{border-radius:9px 0 0 9px}.ptab td.mono{direction:ltr;font-weight:700}
 .ptab tr[data-row]{cursor:pointer}.ptab tr.sel td{background:#FBE3E1;box-shadow:inset 0 2px 0 #C9302A,inset 0 -2px 0 #C9302A}
-.pz{cursor:pointer}.pz:focus-visible{outline:3px solid var(--accent)}
 .fchk{display:grid;gap:8px}.fc{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:center;text-align:start;min-height:46px;padding:9px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .fc.seen{background:var(--accent-soft);border-color:transparent;opacity:1;cursor:default}.fc:disabled:not(.seen){opacity:.5}.fc b{font-size:15px}
 @media(min-width:700px){.fchk{grid-template-columns:1fr 1fr}}
-.ptab td:last-child.mono{font-size:14px;white-space:nowrap}@media(max-width:359px){.ptab td{padding:11px 2px}.ptab td:last-child.mono{font-size:13px}}
+.ptab td:last-child.mono{font-size:14px;white-space:nowrap}@media(max-width:359px){.ptab table{font-size:14px}.ptab th{font-size:12px;padding:0 2px}.ptab td{padding:11px 1px}.ptab td:last-child.mono{font-size:12px}}
+.tfl{display:grid;gap:12px}.tfl .glabel{display:block;margin-bottom:6px}.tfl .chip{min-width:64px;min-height:44px;justify-content:center;text-align:center}.tfl .chip.bad{border-color:var(--bad);background:var(--bad-soft)}.terr{margin:6px 0 0;font-size:15px;color:var(--bad)}
+@media(min-width:700px){.tfl{grid-template-columns:1fr 1fr}}
 
 /* phones: bigger touch targets, more room for the drawings (guy 2026-12-24: must be really good on the phone) */
 @media (max-width:520px){
@@ -1235,7 +1236,7 @@ const INSP={
     {id:"cu",cap:"בורג ב־PDH",bad:true,why:"<b>נחושת חשופה.</b> קצה חוט בלי בידוד ליד ברגים אחרים הוא קצר שמחכה לקרות. מקצרים, מפשיטים מחדש באורך הנכון ומהדקים."},
     {id:"f30",cap:"ערוץ 7",bad:false,why:"<b>פיוז 30A עם כבל 12 AWG זה תקין.</b> מותר כבל עבה יותר ממה שצריך. אסור רק דק יותר."},
     {id:"can",cap:"CAN לבקר",bad:false,why:"<b>CAN בצהוב וירוק זה תקין.</b> צהוב הוא CAN High וירוק הוא CAN Low."},
-    {id:"rsl",cap:"נורית RSL",bad:false,why:"<b>הנורית תקינה.</b> נורית ה־<bdi>RSL - Robot Status Light</bdi> כתומה, מותקנת ונראית מבחוץ. כשהרובוט דלוק היא דולקת קבוע, וכשהוא Enabled היא מהבהבת. מהבהבת = הרובוט יכול לזוז, ומתרחקים."},
+    {id:"rsl",cap:"נורית RSL",bad:false,why:"<b>הנורית תקינה.</b> נורית ה־<bdi>RSL - Robot Signal Light</bdi> כתומה, מותקנת ונראית מבחוץ. כשהרובוט דלוק היא דולקת קבוע, וכשהוא Enabled היא מהבהבת. מהבהבת = הרובוט יכול לזוז, ומתרחקים."},
     {id:"main",cap:"הנתיב הראשי",bad:false,why:"<b>הנתיב הראשי תקין.</b> חוט אדום בעובי 6 AWG מהסוללה למפסק."}
   ],
   init(){G.marks={};G.res=null},
@@ -1319,7 +1320,7 @@ const BATT={
     {id:"b",name:"סוללה 1",sub:"משנת 2022 · <bdi>12.6V</bdi> · <bdi>0.026Ω</bdi>",v:12.6,r:0.026},
     {id:"c",name:"סוללה 5",sub:"מהמקצה הקודם · <bdi>12.2V</bdi> · <bdi>0.014Ω</bdi>",v:12.2,r:0.014}],
   lims:[{id:0,name:"בלי הגבלה",sub:"כל מנוע מושך כמה שהוא צריך"},{id:60,name:"60A למנוע",sub:"הגבלה בבקר המנוע"},{id:40,name:"40A למנוע",sub:"הגבלה בבקר המנוע"}],
-  RW:0.008,BO:6.8,NEED:220,
+  RW:0.008,BO:6.75,NEED:220,
   init(){G.bat=null;G.lim=null;G.run=null},
   sim(){
     const b=BATT.bats.find(x=>x.id===G.bat),per=G.lim||100,I0=per*4,pts=[];let off=0,bo=0,pos=0,soc=0;
@@ -1995,7 +1996,7 @@ const LEARN={
     {h:"מה צריך",p:`חוטי CAN (זוג צהוב וירוק שזורים), מחברים לפי מה שהקבוצה משתמשת, ונגד ${M_("120Ω")} לקצה.`}],
   insp:[{h:"מה זו ביקורת",p:`לפני שמותר לעלות למגרש, שופט עובר על הרובוט מול המניואל. רובוט שלא עובר ביקורת לא משחק.`},
     {h:"מה בודקים בלוח החשמל",p:`סוללה מחוזקת שלא זזה. מפסק ראשי שקל להגיע אליו. צבעים נכונים. עובי חוט שמתאים לפיוז. בלי נחושת חשופה. נורית RSL שנראית מבחוץ.`},
-    {h:"נורית ה־<bdi>RSL - Robot Status Light</bdi>",p:`נורית כתומה. כשהרובוט דלוק היא דולקת קבוע, וכשהוא Enabled היא מהבהבת. מהבהבת = הרובוט יכול לזוז, ומתרחקים.`},
+    {h:"נורית ה־<bdi>RSL - Robot Signal Light</bdi>",p:`נורית כתומה. כשהרובוט דלוק היא דולקת קבוע, וכשהוא Enabled היא מהבהבת. מהבהבת = הרובוט יכול לזוז, ומתרחקים.`},
     {h:"איך מחפשים",p:`עוברים לפי הסדר, אחד אחד, ושואלים על כל דבר: מה המניואל אומר עליו? לא כל מה שנראה מוזר הוא תקלה.`}],
   batt:[{h:"המתח יורד כשמושכים זרם",p:`לכל סוללה יש התנגדות פנימית קטנה. כשהמנועים מושכים הרבה זרם, המתח שהרובוט מקבל יורד. סוללה ישנה או לא טעונה יורדת יותר.`,art:L_ART.sag},
     {h:"בראון־אאוט",p:`כשהמתח יורד נמוך מדי, הבקר הראשי מנתק את המנועים כדי לא לכבות את עצמו. באמצע דחיפה זה אומר שהרובוט פשוט עוצר.`},
@@ -2156,7 +2157,7 @@ PATHS.elec=[
   {id:"epower",play:true,lv:2,title:"עומס על הסוללה",short:"למה המתח צונח בדחיפה, ומה זה בראון־אאוט"},
   {id:"eroute",play:true,lv:2,title:"ניתוב וסימון חוטים",short:"חוטים שלא נתפסים, ושמוצאים מהר בפיט"},
   {id:"elt2",play:true,lv:2,test:true,title:"מבחן שלב 2",short:"עשר שאלות. צריך 8 נכונות"},
-  {id:"eplan",play:true,lv:3,title:"מתכננים לוח חשמל",short:"איפה שמים כל רכיב, ולמה"},
+  {id:"eplan",play:true,lv:3,title:"מתכננים לוח חשמל",short:"מה נגיש, וטבלת ערוצים אחת לכולם"},
   {id:"insp",play:true,lv:3,title:"ביקורת חשמל",short:"מה השופט בודק לפני שעולים למגרש"},
   {id:"ecare",play:true,lv:3,title:"טיפול בסוללות",short:"טעינה, בדיקה ומתי מוציאים משימוש"},
   {id:"efault",play:true,lv:3,title:"איתור תקלות",short:"הרובוט לא זז. מאיפה מתחילים"},
@@ -2513,7 +2514,7 @@ SLIDES.esafe=[
     q:{q:"המפסק כבוי, אבל הסוללה עוד מחוברת. איפה יש מתח?",a:"בחוט שבין הסוללה למפסק, ובבורג של המפסק בצד הזה. בגלל זה מנתקים גם את הסוללה."}},
   {h:"הנורית שאומרת אם הרובוט עלול לזוז",art:()=>`<div id="sart" style="width:100%"></div><div class="ctl">${["off","solid","blink"].map(k=>`<button class="chip" data-rs="${k}">${RSL_T[k]}</button>`).join("")}</div><p class="say" id="rsay"></p>`,
     live(){const X={off:"הרובוט כבוי.",solid:"הרובוט דלוק, אבל לא מופעל.",blink:"הרובוט מופעל. לא נוגעים!"},up=k=>{document.getElementById("sart").innerHTML=_svg(110,rslLamp(200,56,k),"נורית RSL "+RSL_T[k]);document.getElementById("rsay").textContent=X[k];app.querySelectorAll("[data-rs]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.rs===k))};app.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>up(b.dataset.rs));up("solid")},
-    b:["לנורית הכתומה קוראים <bdi>RSL - Robot Status Light</bdi>.","מהבהבת: מישהו הפעיל את הרובוט, והוא עלול לזוז בכל רגע.","דולקת קבוע: יש מתח בלוח. אפשר להתקרב, אבל לא לעבוד על החיווט."]},
+    b:["לנורית הכתומה קוראים <bdi>RSL - Robot Signal Light</bdi>.","מהבהבת: מישהו הפעיל את הרובוט, והוא עלול לזוז בכל רגע.","דולקת קבוע: יש מתח בלוח. אפשר להתקרב, אבל לא לעבוד על החיווט."]},
   {h:"לפני שמפעילים רובוט",art:()=>robotSide(false,true,person(40,"#0F86D8")+person(362,"#1D8A57")),
     o:["שמים את הרובוט על קוביות, כך שהגלגלים באוויר","מוודאים שאין ידיים, כלים או חוטים בתוך הרובוט","אומרים בקול ״מפעילים!״ ומחכים שכולם יתרחקו","מישהו עומד ליד המחשב, מוכן לכבות"],
     b:["זרוע מורמת נופלת גם כשהרובוט כבוי. תומכים בה לפני שמכניסים יד מתחתיה."]},
@@ -2745,7 +2746,7 @@ SLIDES.can=[
     q:{q:"מנועים 10 ו־20 נעלמו, ו־1 ו־2 עובדים. איפה מחפשים?",a:"בין 2 ל־10. מחפשים בין האחרון שעונה לראשון שלא."}},
     pick("cc",[["-1","שלמה"],["0","קטע 1"],["2","קטע 3"],["3","קטע 4"]],"-1",v=>chainSvg(+v))),
   {h:"נגד בכל קצה",art:_svg(150,`<rect x="8" y="40" width="112" height="58" rx="9" fill="#0B2A45"/>${_tx(64,64,"הבקר","w b",15)}${_tx(64,86,"120Ω","w m",15)}${_pair(120,186,68)}${_box(186,44,48,48,"1")}${_pair(234,300,68)}${_box(300,40,92,58,"")}${_tx(346,64,"PDH","b",15)}${_tx(346,86,"120Ω","m",15)}${_tx(64,128,"קצה ראשון","",15)}${_tx(346,128,"קצה אחרון","",15)}`,"נגד בבקר הראשי ונגד בהתקן האחרון"),
-    b:["בלי נגד בקצה, האות חוזר לאחור כמו הד ומפריע לעצמו.",`בכל קצה צריך נגד של ${M_("120Ω")}. בבקר הראשי הוא כבר מובנה.`,"בקצה השני שמים נגד, או מסיימים ב־PDH ומפעילים את הנגד שבתוכו."]},
+    b:["בלי נגד בקצה, האות חוזר לאחור כמו הד ומפריע לעצמו.",`בכל קצה צריך נגד של ${M_("120Ω")}. ב־Systemcore יש חמישה פורטים של CAN, ובכל אחד הנגד כבר מובנה.`,"בקצה השני שמים נגד, או מסיימים ב־PDH עם המתג TERM על ON. לכל פורט שמשתמשים בו יש שרשרת משלו, עם נגד בקצה שלה."]},
   Object.assign({h:"בודקים את הרשת עם הפלוק",b:["מכבים ומנתקים סוללה, מכוונים ל־Ω, ונוגעים בצהוב ובירוק.",`שני נגדים במקביל נותנים ${M_("60Ω")}. זה המספר שמחפשים.`,`${M_("120Ω")} אומר שנגד אחד חסר, או שהשרשרת קטועה. ${M_("40Ω")} אומר שיש נגד מיותר.`]},
     pick("rn",[["2","שני נגדים"],["1","נגד אחד"],["3","שלושה"]],"2",v=>canOhm(+v))),
   {h:"לכל התקן מספר משלו",art:idSvg(),
@@ -2950,12 +2951,11 @@ app.addEventListener("click",e=>{
    Motor light codes follow the CTR Electronics Talon FX page. */
 
 /* ---------- lesson 12: planning a board ---------- */
-/* robot from above. at = {zone: part} */
-const PZ={side:[300,22,84,58,"דופן חיצונית"],mid1:[206,96,84,62,"לוח פתוח"],mid2:[112,96,84,62,"לוח פתוח"],low:[160,170,130,58,"מרכז, נמוך"],high:[16,22,84,58,"עמוד גבוה"],closed:[16,170,120,58,"מתחת ללוח סגור"],intake:[112,22,178,58,"מתחת לאינטייק"]};
+/* robot from above, for the slide. GOODPLAN = {place: part} */
+const PZ={side:[300,22,84,58],mid1:[206,96,84,62],mid2:[112,96,84,62],low:[160,170,130,58],high:[16,22,84,58]};
 const PP={batt:["סוללה","#1C1F24"],brk:["מפסק","#C9302A"],pdh:["PDH","#0B2A45"],ctl:["הבקר","#0A6BB0"],radio:["רדיו","#1D8A57"]};
-const planSvg=(at,res,tap)=>`<svg viewBox="0 0 400 250" role="${tap?"group":"img"}" aria-label="רובוט במבט מלמעלה"><rect x="4" y="8" width="392" height="234" rx="14" fill="#DCE3EA" stroke="#7E8794" stroke-width="6"/>
-  ${Object.keys(PZ).map(z=>{const [x,y,w,h,n]=PZ[z],p=at[z],c=p&&PP[p],r=res&&p?res[z]:"";
-    return `<g ${tap?`class="pz" data-z="${z}" tabindex="0" role="button" aria-label="${n}${p?": "+c[0]:""}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${p?c[1]:"#F4F7FA"}" stroke="${r==="no"?"#C9302A":r==="ok"?"#24955A":"#7E8794"}" stroke-width="${r?6:2}" ${p?"":'stroke-dasharray="6 5"'}/>${p?_tx(x+w/2,y+h/2+7,c[0],"w b",20):n.length>12&&w>150||!n.includes(" ")?_tx(x+w/2,y+h/2+6,n,"",18):n.split(/ (?=\S+$)/).map((t,i)=>_tx(x+w/2,y+h/2-3+i*20,t,"",17)).join("")}</g>`}).join("")}</svg>`;
+const planSvg=at=>`<svg viewBox="0 0 400 250" role="img" aria-label="רובוט במבט מלמעלה"><rect x="4" y="8" width="392" height="234" rx="14" fill="#DCE3EA" stroke="#7E8794" stroke-width="6"/>
+  ${Object.keys(at).map(z=>{const [x,y,w,h]=PZ[z],c=PP[at[z]];return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${c[1]}"/>${_tx(x+w/2,y+h/2+7,c[0],"w b",20)}`}).join("")}<rect x="112" y="22" width="178" height="58" rx="9" fill="none" stroke="#7E8794" stroke-width="2" stroke-dasharray="6 5"/>${_tx(201,57,"אינטייק","",18)}</svg>`;
 const GOODPLAN={side:"brk",mid1:"pdh",mid2:"ctl",low:"batt",high:"radio"};
 const dropSvg=L=>{const v=L*.0013*200;return _svg(150,`${_box(10,50,70,52,"סוללה","#1C1F24")}<path d="M80 76H${80+L*52}" stroke="#D3302A" stroke-width="12"/><rect x="${80+L*52}" y="50" width="66" height="52" rx="9" fill="#0B2A45"/>${_tx(113+L*52,82,"PDH","w b",16)}${_tx(200,30,`${L} מ׳ של חוט, הלוך וחזור`,"b bi",16)}${_tx(200,140,`נפילה של ${v.toFixed(2)}V`,v>.7?"rd b bi":"b bi",18)}`,`${L} מטר חוט, נפילה של ${v.toFixed(2)} וולט`)};
 const PLANROWS=[["0","הנעה שמאל","40A","12","CAN 1"],["1","הנעה ימין","40A","12","CAN 2"],["2","אינטייק","30A","14","CAN 10"],["3","זרוע","40A","12","CAN 20"],["20","מצלמה","10A","18","Ethernet"]];
@@ -2975,43 +2975,51 @@ SLIDES.eplan=[
     b:["קובעים את המספר כבר בתכנון, לפי המערכת. לא לפי הסדר שבו חיברתם.","לשאר המערכות קובעים עשרות בתחילת העונה, לפי האתגר. למשל: השנה הזרוע היא 20 עד 29.","לא לכל התקן יש מספר. מצלמה ורדיו מתחברים בכבל רשת (Ethernet), ולא ב־CAN."],
     q:{q:"מוסיפים מנוע שלישי לאינטייק. איזה מספר הוא מקבל?",a:"12. הטווח של האינטייק הוא 10 עד 19, ו־10 ו־11 כבר תפוסים."}},
   {h:"טבלת ערוצים אחת לכולם",art:planTable(PLANROWS),
-    b:["שורה לכל ערוץ: מה מחובר, איזה פיוז, איזה חוט, ואיך הוא מתקשר: מספר CAN או כבל רשת.","ב־PDH ערוצים 0 עד 19 הם לזרם גבוה, עד 40A. ערוצים 20 עד 23 הם להתקנים קטנים, עד 15A.","המתכנתים, החשמלאים והמנטורים עובדים מאותה טבלה."]},
+    b:["שורה לכל ערוץ: מה מחובר, איזה פיוז, איזה חוט, ואיך הוא מתקשר: מספר CAN או כבל רשת.","ב־PDH ערוצים 0 עד 19 הם לזרם גבוה, עד 40A. ערוצים 20 עד 22 הם להתקנים קטנים, עד 15A. את ערוץ 23 אפשר לכבות מרחוק, אז לא מחברים אליו רדיו או בקר.","המתכנתים, החשמלאים והמנטורים עובדים מאותה טבלה."]},
   {h:"מציירים לפני שחותכים",art:_svg(150,`${["ציור","הנחה יבשה","מדידת חוט","חיתוך"].map((t,i)=>{const x=304-i*98;return `<rect x="${x}" y="44" width="86" height="56" rx="10" fill="${i===3?"#0A6BB0":"#fff"}" stroke="#0B2A45" stroke-width="2"/>${_tx(x+43,78,t,i===3?"w b":"b",14)}${i<3?`<path d="M${x-2} 72h-8" stroke="#0B2A45" stroke-width="4"/>`:""}`}).join("")}`,"ציור, הנחה יבשה, מדידה, חיתוך"),
     b:["מניחים את הרכיבים בלי ברגים, ובודקים שהכול נכנס ונגיש.","מודדים כל חוט על המסלול האמיתי, ומוסיפים אורך ללולאות בצירים.","רק אז חותכים. חוט קצר מדי הולך לפח."]}
 ];
 LEARN.eplan=[{h:"נגיש קודם",p:"מפסק, סוללה, פיוזים ונוריות: מגיעים אליהם ורואים אותם בלי לפרק כלום."},
   {h:"טבלה לפני חוטים",p:"לכל ערוץ כותבים התקן, פיוז, חוט ומספר CAN. ואז מחווטים לפי הטבלה."},
   {h:"מספר לפי מערכת",p:"הנעה תמיד 0 עד 9, אינטייק תמיד 10 עד 19, והשאר מ־20 לפי האתגר. מצלמה מתחברת בכבל רשת, ואין לה מספר CAN."}];
-const PWHY={
-  batt:z=>({side:"סוללה על הדופן חשופה למכות, והמשקל שלה מטה את הרובוט.",high:"הסוללה כבדה. גבוה היא מעלה את מרכז הכובד, והרובוט יתהפך בקלות.",closed:"את הסוללה מחליפים אחרי כל מקצה. מתחת ללוח סגור זה לוקח יותר מדי זמן.",intake:"מתחת לאינטייק היא חוסמת אותו, וחשופה למכות."}[z]||"הסוללה גדולה וכבדה. שמים אותה במקום הנמוך במרכז, ואת הלוח הפתוח משאירים לאלקטרוניקה."),
-  brk:z=>({intake:"כדי לכבות יצטרכו להכניס יד לאינטייק. זה בדיוק מה שאסור.",closed:"המפסק חייב להיות נגיש מהר. מתחת ללוח סגור אף אחד לא יגיע אליו."}[z]||"אפשר להגיע לשם, אבל לא מהר ומבחוץ. מפסק שמים על דופן חיצונית."),
-  pdh:z=>({closed:"השופט צריך לראות את הפיוזים, וגם אתם, בפיט.",intake:"חלקי משחק וידיים יפגעו בו.",high:"הנתיב הראשי יהיה ארוך, והמתח יירד."}[z]||"הוא צריך משטח פתוח, קרוב לסוללה ולמפסק, שרואים בו את כל הפיוזים."),
-  ctl:z=>({closed:"צריך להגיע לשקעים ולראות את הנוריות שלו.",intake:"הבקר יחטוף כל מכה.",side:"על הדופן הוא יחטוף כל מכה."}[z]||"שמים אותו על הלוח הפתוח, ליד ה־PDH, מוגן ונגיש."),
-  radio:z=>({closed:"מתכת מסביב חוסמת את הקליטה, ולא רואים את הנוריות.",low:"נמוך ובין מנועים הקליטה חלשה.",intake:"הוא ייפגע, והמנוע של האינטייק מפריע לו."}[z]||"הוא יעבוד, אבל במקום גבוה ופתוח הקליטה טובה יותר.")};
-const PLANOK={batt:["low"],brk:["side"],pdh:["mid1","mid2"],ctl:["mid1","mid2"],radio:["high"]};
-const BADROWS=[["0","הנעה שמאל","40A","12","CAN 1"],["1","הנעה ימין","40A","14","CAN 2","<b>ערוץ 1:</b> פיוז 40A צריך לפחות 12 AWG."],["2","אינטייק","30A","12","CAN 10"],["3","זרוע","40A","12","CAN 11","<b>ערוץ 3:</b> 11 הוא מספר של אינטייק, תמיד. ברובוט הזה הזרוע היא 20 עד 29."],["4","זרוע 2","40A","12","CAN 21"],["4","מצלמה","10A","18","Ethernet","<b>מצלמה:</b> ערוץ 4 כבר תפוס. התקן קטן הולך לערוצים 20 עד 23."]];
-const MOD_EPLAN={title:"מתכננים לוח חשמל",goal:"קודם שמים כל רכיב במקום שלו, ואז מוצאים שלוש טעויות בטבלת הערוצים.",
-  init(){G.at={};G.sel="batt";G.res=null;G.step=0;G.miss=0;G.rows={};G.rres=null},
+/* part 1: the student fills the robot's channel table, one part at a time. The first row is an example.
+   Each field: options, right answers, and a reason for every wrong one. Thicker wire than the minimum is accepted. */
+const TROWS=[["0","הנעה שמאל","40A","12","CAN 1"]];
+const FLD=[["ch","ערוץ ב־PDH"],["f","פיוז"],["w","חוט (AWG)"],["c","תקשורת"]];
+const SMALLCH="ערוצים 20 עד 22 נותנים עד 15A. מנוע צריך ערוץ בין 0 ל־19.",TAKEN="הערוץ הזה כבר תפוס. התקן אחד בכל ערוץ.",BIGCH="הערוץ הזה כבר תפוס. להתקן קטן יש ערוצים משלו, 20 עד 22.";
+const TPARTS=[
+  {n:"הנעה ימין",d:"מנוע. צריך 40A",ch:{o:["0","1","20"],a:["1"],w:{0:TAKEN,20:SMALLCH}},f:{o:["10A","30A","40A"],a:["40A"],w:{"10A":"המנוע מושך עד 40A, והפיוז יקפוץ מיד.","30A":"המנוע מושך עד 40A, והפיוז יקפוץ בדחיפה."}},
+    w:{o:["18","14","12"],a:["12"],w:{18:"דק מדי לפיוז 40A. החוט יתחמם לפני שהפיוז יקפוץ.",14:"14 מתאים לפיוז 30A לכל היותר."}},c:{o:["CAN 1","CAN 2","CAN 12"],a:["CAN 2"],w:{"CAN 1":"CAN 1 כבר תפוס בהנעה שמאל.","CAN 12":"12 הוא תמיד של האינטייק. הנעה היא תמיד 0 עד 9."}}},
+  {n:"אינטייק",d:"מנוע. צריך 30A",ch:{o:["1","2","21"],a:["2"],w:{1:TAKEN,21:SMALLCH}},f:{o:["10A","30A","40A"],a:["30A"],w:{"10A":"המנוע מושך עד 30A, והפיוז יקפוץ מיד.","40A":"תכננו 30A. פיוז גדול מדי לא יגן על המנוע ועל החוט."}},
+    w:{o:["18","14","12"],a:["14","12"],w:{18:"דק מדי לפיוז 30A. צריך 14 או עבה יותר."}},c:{o:["CAN 3","CAN 10","CAN 20"],a:["CAN 10"],w:{"CAN 3":"0 עד 9 הם תמיד של ההנעה. אינטייק הוא תמיד 10 עד 19.","CAN 20":"20 שייך השנה לזרוע. אינטייק הוא תמיד 10 עד 19."}}},
+  {n:"זרוע",d:"מנוע. צריך 40A",ch:{o:["2","3","22"],a:["3"],w:{2:TAKEN,22:SMALLCH}},f:{o:["10A","30A","40A"],a:["40A"],w:{"10A":"המנוע מושך עד 40A, והפיוז יקפוץ מיד.","30A":"המנוע מושך עד 40A, והפיוז יקפוץ כשהזרוע מרימה."}},
+    w:{o:["18","14","12"],a:["12"],w:{18:"דק מדי לפיוז 40A. החוט יתחמם לפני שהפיוז יקפוץ.",14:"14 מתאים לפיוז 30A לכל היותר."}},c:{o:["CAN 4","CAN 11","CAN 20"],a:["CAN 20"],w:{"CAN 4":"0 עד 9 הם תמיד של ההנעה.","CAN 11":"10 עד 19 הם תמיד של האינטייק. השנה הזרוע היא 20 עד 29."}}},
+  {n:"רדיו",d:"התקן קטן. צריך 10A",ch:{o:["0","3","20"],a:["20"],w:{0:BIGCH,3:BIGCH}},f:{o:["10A","30A","40A"],a:["10A"],w:{"30A":"פיוז גדול מדי לא יגן על רדיו שמושך מעט זרם.","40A":"פיוז גדול מדי לא יגן על רדיו שמושך מעט זרם."}},
+    w:{o:["28","24","18"],a:["18"],w:{28:"זה חוט דק של חיישנים, לא של הספק.",24:"זה עובי של חוטי אות, לא של הספק."}},c:{o:["CAN 5","CAN 30","Ethernet"],a:["Ethernet"],w:{"CAN 5":"הרדיו לא יושב על ה־CAN. הוא מתחבר בכבל רשת.","CAN 30":"הרדיו לא יושב על ה־CAN. הוא מתחבר בכבל רשת."}}},
+  {n:"מצלמה",d:"התקן קטן. צריך 10A",ch:{o:["2","20","21"],a:["21"],w:{2:BIGCH,20:TAKEN}},f:{o:["10A","30A","40A"],a:["10A"],w:{"30A":"פיוז גדול מדי לא יגן על מצלמה שמושכת מעט זרם.","40A":"פיוז גדול מדי לא יגן על מצלמה שמושכת מעט זרם."}},
+    w:{o:["28","24","18"],a:["18"],w:{28:"זה חוט דק של חיישנים, לא של הספק.",24:"זה עובי של חוטי אות, לא של הספק."}},c:{o:["CAN 21","CAN 30","Ethernet"],a:["Ethernet"],w:{"CAN 21":"למצלמה אין מספר CAN. היא מתחברת בכבל רשת.","CAN 30":"למצלמה אין מספר CAN. היא מתחברת בכבל רשת."}}}];
+const BADROWS=[["0","הנעה שמאל","40A","12","CAN 1"],["1","הנעה ימין","40A","14","CAN 2","<b>ערוץ 1:</b> פיוז 40A צריך לפחות 12 AWG."],["2","אינטייק","30A","12","CAN 10"],["3","זרוע","40A","12","CAN 11","<b>ערוץ 3:</b> 11 הוא מספר של אינטייק, תמיד. ברובוט הזה הזרוע היא 20 עד 29."],["4","זרוע 2","40A","12","CAN 21"],["4","מצלמה","10A","18","Ethernet","<b>מצלמה:</b> ערוץ 4 כבר תפוס. התקן קטן הולך לערוצים 20 עד 22."]];
+const MOD_EPLAN={title:"מתכננים לוח חשמל",goal:"בונים את טבלת הערוצים של הרובוט, ואז מוצאים שלוש טעויות בטבלה שחבר צוות מילא.",
+  init(){G.step=0;G.k=0;G.v={};G.res=null;G.miss=0;G.rows={};G.rres=null;G.rowsDone=[]},
   view(){
-    if(G.phase==="win")return headHtml(MOD_EPLAN,"")+winHtml("הלוח מתוכנן, והטבלה נכונה.")+`<p class="why">תכנון של שעה חוסך יום של חיווט מחדש. צלמו את הלוח, ושמרו את הטבלה במקום שכולם רואים.</p>`;
-    if(G.step===0){const used=Object.values(G.at),n=used.length,bad=G.res?Object.keys(G.at).filter(z=>G.res[z]==="no"):[],ok=G.res&&!bad.length;
-      return headHtml(MOD_EPLAN,"בוחרים רכיב, ואז לוחצים על המקום שלו ברובוט. לחיצה על רכיב שהונח מוציאה אותו.")+`<div class="card qcard"><span class="qcount">חלק 1 מתוך 2</span><h3 style="font-size:19px">איפה שמים כל רכיב?</h3>
-        <div class="chips">${Object.keys(PP).map(p=>`<button class="chip" data-pp="${p}" aria-pressed="${G.sel===p}" ${ok||used.includes(p)?"disabled":""}>${PP[p][0]}${used.includes(p)?" ✓":""}</button>`).join("")}</div>
-        <div class="sld" style="padding:0;display:block;min-height:0"><div class="art">${planSvg(G.at,G.res,!ok)}</div></div>
-        ${G.res?(ok?`<p class="why"><b>נכון.</b> הכול נגיש, והנתיב הראשי קצר.</p>`:bad.map(z=>`<p class="why"><b>${PP[G.at[z]][0]}:</b> ${PWHY[G.at[z]](z)}</p>`).join("")):""}
-        <div class="row">${ok?`<button class="btn" id="pnext">לטבלת הערוצים</button>`:`<button class="btn" id="pchk" ${n<5||G.res?"disabled":""}>בדוק</button>`}</div></div>`}
+    if(G.phase==="win")return headHtml(MOD_EPLAN,"")+winHtml("הלוח מתוכנן, והטבלה נכונה.")+`<p class="why">לפי הטבלה הזאת מחווטים, מסמנים את המנועים ומחפשים תקלות. שמרו אותה במקום שכולם רואים.</p>`;
+    if(G.step===0){const T=TPARTS[G.k],ok=G.res&&!Object.keys(G.res).length,done=TROWS.concat(TPARTS.slice(0,G.k+(ok?1:0)).map((t,i)=>[G.rowsDone[i].ch,t.n,G.rowsDone[i].f,G.rowsDone[i].w,G.rowsDone[i].c]));
+      return headHtml(MOD_EPLAN,"השורה הראשונה היא דוגמה. מספרי הזרוע השנה: 20 עד 29.")+`<div class="card qcard"><div class="tprog" aria-hidden="true"><i style="width:${(G.k+(ok?1:0))/TPARTS.length*100}%"></i></div><span class="qcount">חלק 1 מתוך 2 · רכיב ${G.k+1} מתוך ${TPARTS.length}</span>
+        <div class="sld" style="padding:0;display:block;min-height:0"><div class="art">${planTable(done)}</div></div>
+        ${ok?`<p class="why"><b>נכון.</b> ${T.n}: ${G.k===TPARTS.length-1?"הטבלה מלאה.":"השורה נוספה לטבלה."}</p>`:`<h3 style="font-size:19px;margin:0">${T.n}<span class="muted" style="font-size:15px;font-weight:400"> · ${T.d}</span></h3>
+        <div class="tfl">${FLD.map(([id,l])=>`<div role="group" aria-label="${l}"><span class="glabel">${l}</span><div class="chips">${T[id].o.map(x=>`<button class="chip mono ${G.res&&G.res[id]&&G.v[id]===x?"bad":""}" dir="ltr" data-tf="${id}" data-tv="${x}" aria-pressed="${G.v[id]===x}">${x}</button>`).join("")}</div>${G.res&&G.res[id]?`<p class="terr">${G.res[id].replace(/CAN \d+/g,x=>`<bdi>${x}</bdi>`)}</p>`:""}</div>`).join("")}</div>`}
+        <div class="row">${ok?`<button class="btn" id="tnext">${G.k<TPARTS.length-1?"לרכיב הבא":"לחלק 2"}</button>`:`<button class="btn" id="tchk" ${FLD.some(([id])=>!G.v[id])||G.res?"disabled":""}>בדוק</button>`}</div></div>`}
     const n=Object.values(G.rows).filter(Boolean).length;
-    return headHtml(MOD_EPLAN,"לחיצה על שורה מסמנת אותה, ולחיצה נוספת מבטלת.")+`<div class="card qcard"><span class="qcount">חלק 2 מתוך 2</span><h3 style="font-size:19px">חבר צוות מילא את הטבלה. השנה הזרוע היא 20 עד 29. באילו שלוש שורות יש טעות?</h3>
+    return headHtml(MOD_EPLAN,"לחיצה על שורה מסמנת אותה, ולחיצה נוספת מבטלת.")+`<div class="card qcard"><span class="qcount">חלק 2 מתוך 2</span><h3 style="font-size:19px">חבר צוות מילא את הטבלה הזאת. השנה הזרוע היא 20 עד 29. באילו שלוש שורות יש טעות?</h3>
       <div class="sld" style="padding:0;display:block;min-height:0"><div class="art">${planTable(BADROWS,G.rows,G.rres)}</div></div>
       ${G.rres?`<p class="why"><b>עוד לא.</b> מצאתם ${BADROWS.filter((r,i)=>r[5]&&G.rows[i]).length} מתוך 3. בדקו חוט מול פיוז, ערוצים כפולים, ומספרי CAN לפי הטווח של כל מערכת.</p>`:""}
       <div class="row"><button class="btn" id="rchk" ${n===3&&!G.rres?"":"disabled"}>בדוק</button></div></div>`},
   bind(){
     if(G.phase==="win")return;
-    app.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{G.sel=b.dataset.pp;render()});
-    app.querySelectorAll("[data-z]").forEach(el=>keyAct(el,()=>{const z=el.dataset.z;if(G.at[z]){G.sel=G.at[z];delete G.at[z];G.res=null;render();return}
-      if(!G.sel)return;Object.keys(G.at).forEach(k=>{if(G.at[k]===G.sel)delete G.at[k]});G.at[z]=G.sel;G.res=null;G.sel=Object.keys(PP).find(p=>!Object.values(G.at).includes(p))||null;render()}));
-    on("pchk",()=>{G.res={};Object.keys(G.at).forEach(z=>G.res[z]=PLANOK[G.at[z]].includes(z)?"ok":"no");if(Object.values(G.res).includes("no")){G.miss++;failAttempt()}render();const w=app.querySelector(".why");if(w)w.scrollIntoView({block:"nearest"})});
-    on("pnext",()=>{G.step=1;render();window.scrollTo(0,0)});
+    app.querySelectorAll("[data-tf]").forEach(b=>b.onclick=()=>{G.v[b.dataset.tf]=b.dataset.tv;if(G.res){delete G.res[b.dataset.tf];if(!Object.keys(G.res).length)G.res=null}render()});
+    on("tchk",()=>{const T=TPARTS[G.k];G.res={};FLD.forEach(([id])=>{if(!T[id].a.includes(G.v[id]))G.res[id]=T[id].w[G.v[id]]});
+      if(Object.keys(G.res).length){G.miss++;failAttempt()}else G.rowsDone[G.k]=G.v;render();const w=app.querySelector(".terr,.why");if(w)w.scrollIntoView({block:"nearest"})});
+    on("tnext",()=>{G.v={};G.res=null;if(G.k<TPARTS.length-1)G.k++;else G.step=1;render();window.scrollTo(0,0)});
     app.querySelectorAll("[data-row]").forEach(el=>keyAct(el,()=>{const i=el.dataset.row;G.rows[i]=!G.rows[i];G.rres=null;render()}));
     on("rchk",()=>{if(BADROWS.every((r,i)=>!!r[5]===!!G.rows[i])){G.attempts=1;award(starsByMiss(G.miss),false);render();window.scrollTo(0,0);
         const w=app.querySelector(".why");if(w)w.insertAdjacentHTML("beforebegin",BADROWS.filter(r=>r[5]).map(r=>`<p class="why">${r[5]}</p>`).join(""))}
@@ -3084,7 +3092,7 @@ SLIDES.efault=[
   Object.assign({h:"המנוע מספר מה חסר לו",b:["למנוע Kraken X60 יש שתי נוריות. ההבהוב אומר איפה לחפש.","מתחלפות באדום: אין CAN. מתחלפות בכתום: יש CAN, אבל הקוד לא רץ. שתיהן יחד בכתום: תקין ומחכה."],src:"לפי הדוקומנטציה של CTR Electronics."},pick("lm3",[["off","כבויות"],["red","אדום"],["alt","כתום מתחלף"],["both","כתום יחד"]],"off",ledMot)),
   {h:"אחד או כמה ביחד?",art:chainSvg(2),b:["<b>אחד לא עובד</b>: בודקים אותו. פיוז, חוטים, מספר CAN.","<b>כמה ביחד</b>: מחפשים מה משותף להם. קטע בשרשרת, לוח או מחבר אחד.","לא בטוחים? מחליפים דבר אחד בלבד, ובודקים שוב."],
     q:{q:"העברתם את המנוע לערוץ אחר ב־PDH, ועכשיו הוא עובד. מה למדתם?",a:"המנוע והחוט שלו תקינים. הבעיה בערוץ הישן: הפיוז, או החיבור ל־PDH."}},
-  {h:"תקלה שבאה והולכת",art:sagCurve(false),b:["רק אחרי מכה? כנראה חיבור רופף. מכבים ומושכים בעדינות כל מחבר.","רק בדחיפה? כנראה המתח. מסתכלים על הגרף בלוג, ומחליפים סוללה.","כותבים מה קרה ומה תיקנתם. אותה תקלה תחזור."]}
+  {h:"תקלה שבאה והולכת",art:sagCurve(false),b:["רק אחרי מכה? כנראה חיבור רופף. מכבים ומושכים בעדינות כל מחבר.","רק בדחיפה? כנראה המתח. בבראון־אאוט נורית ה־Status של Systemcore מהבהבת באדום, והמתח הנמוך נשמר בלוג.","כותבים מה קרה ומה תיקנתם. אותה תקלה תחזור."]}
 ];
 LEARN.efault=[{h:"בכיוון הזרם",p:"סוללה, מפסק, PDH, בקר, מנוע. הקוד בסוף. התקלה בין האחרון שעובד לראשון שלא."},
   {h:"הנוריות קודם",p:"RSL, מחשב הנהג והנוריות על המנוע אומרים איפה לחפש, עוד לפני שפותחים כלים."}];
